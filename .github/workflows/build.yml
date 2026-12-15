@@ -30,7 +30,11 @@ jobs:
         id: build
         run: |
           set -o pipefail
-          gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log
+          for i in 1 2 3; do
+            gradle --no-daemon --stacktrace assembleRelease 2>&1 | tee build.log && exit 0
+            echo "Attempt $i failed, retrying..."; sleep 30
+          done
+          exit 1
 
       - name: Rename APK
         if: steps.build.outcome == 'success'

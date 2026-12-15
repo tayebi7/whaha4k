@@ -106,12 +106,12 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
         }
     }
 
-    fun setLang(l: String) {
+    fun changeLang(l: String) {
         lang = l
         store.lang = l
     }
 
-    fun setExt(e: String) {
+    fun changeExt(e: String) {
         ext = e
         store.ext = e
     }

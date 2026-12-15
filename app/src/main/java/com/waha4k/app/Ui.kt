@@ -513,7 +513,7 @@ fun SettingsScreen(st: AppState) {
         SectionTitle(T("settings"))
         SettingsRow(T("language"), st.lang, Icons.Default.Language) { st.go(Page.LANGUAGE) }
         SettingsRow(T("stream_format"), st.ext.uppercase(), Icons.Default.PlayCircle) {
-            st.setExt(if (st.ext == "m3u8") "ts" else "m3u8")
+            st.changeExt(if (st.ext == "m3u8") "ts" else "m3u8")
         }
         SettingsRow(T("playlists"), st.active?.name ?: "", Icons.Default.PlaylistPlay) { st.go(Page.PLAYLISTS) }
         SettingsRow(T("account"), "", Icons.Default.AccountCircle) { st.go(Page.ACCOUNT) }
@@ -530,7 +530,7 @@ fun LanguageScreen(st: AppState) {
         listOf("العربية", "English", "Français").forEach { l ->
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Panel)
-                    .clickable { st.setLang(l); st.back() }.padding(18.dp),
+                    .clickable { st.changeLang(l); st.back() }.padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(l, color = White, modifier = Modifier.weight(1f))

@@ -97,6 +97,8 @@ fun navIcon(p: Page): ImageVector = when (p) {
     Page.SERIES -> Icons.Default.VideoLibrary
     Page.FAVORITES -> Icons.Default.Favorite
     Page.SEARCH -> Icons.Default.Search
+    Page.PLAYLISTS -> Icons.Default.PlaylistPlay
+    Page.ACCOUNT -> Icons.Default.AccountCircle
     else -> Icons.Default.Settings
 }
 
@@ -125,111 +127,7 @@ fun Header(st: AppState) {
     }
 }
 
-@Composable
-fun SideNav(st: AppState) {
-    Column(
-        Modifier.width(140.dp).fillMaxHeight().background(Panel, RoundedCornerShape(20.dp))
-            .verticalScroll(rememberScrollState()).padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(44.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("whaha", color = White, fontSize = 18.sp, fontWeight = FontWeight.Black)
-            Text("4K", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
-        }
-        Spacer(Modifier.height(8.dp))
-        listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES, Page.FAVORITES, Page.SETTINGS).forEach { p ->
-            val cur = p == st.page
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 2.dp)
-                    .tv({ st.root(p) }, if (cur) Panel2 else Color.Transparent, RoundedCornerShape(12.dp)).padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(navIcon(p), null, tint = if (cur) Gold else Muted, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(T(pageKey(p)), color = if (cur) White else Muted, fontSize = 12.sp, maxLines = 1,
-                    fontWeight = if (cur) FontWeight.Bold else FontWeight.Normal)
-            }
-        }
-    }
-}
-
 // ---------- home ----------
-
-@Composable
-fun FeatureTile(title: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.tv(onClick, Panel, RoundedCornerShape(16.dp)).padding(12.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = Gold, modifier = Modifier.size(26.dp))
-            Spacer(Modifier.width(9.dp))
-            Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-fun SmallTile(title: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.tv(onClick, Panel, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, null, tint = Accent, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(title, color = White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-fun HomeScreen(st: AppState, exit: () -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            Modifier.fillMaxWidth().weight(1f)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF123B61), Color(0xFF0B1A2D))), RoundedCornerShape(22.dp))
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text("WELCOME TO", color = Accent, fontSize = 11.sp, letterSpacing = 3.sp)
-                Text("whaha4k", color = White, fontSize = 34.sp, fontWeight = FontWeight.Black)
-                Text(T("tagline"), color = Muted, fontSize = 13.sp)
-                if (st.loading) {
-                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(T("loading"), color = Accent, fontSize = 12.sp)
-                    }
-                }
-                val e = st.error
-                if (e != null) Text(T("error_title") + ": " + e, color = Color(0xFFFF6B6B), fontSize = 11.sp, maxLines = 2)
-                Spacer(Modifier.height(10.dp))
-                Button(onClick = { st.go(Page.LIVE) }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                    Icon(Icons.Default.PlayArrow, null, tint = Bg)
-                    Spacer(Modifier.width(6.dp))
-                    Text(T("live"), color = Bg, fontWeight = FontWeight.Bold)
-                }
-            }
-            Image(
-                painterResource(R.drawable.hero_logo), null,
-                Modifier.fillMaxHeight().weight(1f).clip(RoundedCornerShape(16.dp)),
-                contentScale = ContentScale.Fit
-            )
-        }
-        Row(Modifier.fillMaxWidth().height(70.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureTile(T("live"), Icons.Default.Tv, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.LIVE) }
-            FeatureTile(T("movies"), Icons.Default.Movie, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.MOVIES) }
-            FeatureTile(T("series"), Icons.Default.VideoLibrary, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.SERIES) }
-        }
-        Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SmallTile(T("account"), Icons.Default.AccountCircle, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.ACCOUNT) }
-            SmallTile(T("playlists"), Icons.Default.PlaylistPlay, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.PLAYLISTS) }
-            SmallTile(T("reload"), Icons.Default.Refresh, Modifier.weight(1f).fillMaxHeight()) { st.reload() }
-            SmallTile(T("exit"), Icons.Default.PowerSettingsNew, Modifier.weight(1f).fillMaxHeight()) { exit() }
-        }
-    }
-}
 
 // ---------- browse ----------
 
@@ -256,31 +154,7 @@ fun NeedCatalog(st: AppState, content: @Composable (Catalog) -> Unit) {
         Centered {
             Text(T("no_playlist"), color = Muted)
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { st.go(Page.LOGIN) }) { Text(T("add_playlist")) }
-        }
-    }
-}
-
-@Composable
-fun CategoryPanel(cats: List<String>, sel: String, wide: Boolean, modifier: Modifier, onSel: (String) -> Unit) {
-    if (wide) {
-        Column(modifier.background(Panel, RoundedCornerShape(16.dp)).padding(8.dp)) {
-            Text(T("categories"), color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(6.dp))
-            LazyColumn {
-                items(cats) { c ->
-                    Text(
-                        if (c == "*") T("all") else c,
-                        color = if (c == sel) Accent else White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onSel(c) }.padding(10.dp)
-                    )
-                }
-            }
-        }
-    } else {
-        Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (c in cats) {
-                FilterChip(selected = c == sel, onClick = { onSel(c) }, label = { Text(if (c == "*") T("all") else c, maxLines = 1) })
-            }
+            Button(onClick = { st.go(Page.WELCOME) }) { Text(T("add_playlist")) }
         }
     }
 }
@@ -322,94 +196,6 @@ fun Poster(st: AppState, item: Item) {
             }
         }
         Text(item.name, color = White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-    }
-}
-
-@Composable
-fun BrowseScreen(st: AppState, kind: Kind, wide: Boolean) {
-    NeedCatalog(st) { cat ->
-        val list0 = when (kind) {
-            Kind.LIVE -> cat.live
-            Kind.MOVIE -> cat.movies
-            Kind.SERIES -> cat.series
-        }
-        val cats = remember(list0) { listOf("*") + list0.map { it.cat }.distinct() }
-        var sel by remember(kind) { mutableStateOf("*") }
-        val shown = remember(list0, sel) { if (sel == "*") list0 else list0.filter { it.cat == sel } }
-        var preview by remember(kind) { mutableStateOf<Item?>(null) }
-
-        if (list0.isEmpty()) {
-            Centered { Text(T("empty"), color = Muted) }
-        } else if (wide) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CategoryPanel(cats, sel, true, Modifier.weight(0.8f).fillMaxHeight()) { sel = it }
-                if (kind == Kind.LIVE) {
-                    LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(shown) { it2 ->
-                            ChannelRow(st, it2, preview?.id == it2.id) {
-                                if (preview?.id == it2.id) st.open(it2) else preview = it2
-                            }
-                        }
-                    }
-                    PreviewPanel(st, preview, Modifier.weight(1.4f).fillMaxHeight())
-                } else {
-                    LazyVerticalGrid(GridCells.Adaptive(130.dp), Modifier.weight(3f).fillMaxHeight(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(shown) { Poster(st, it) }
-                    }
-                }
-            }
-        } else {
-            Column(Modifier.fillMaxSize().padding(12.dp)) {
-                CategoryPanel(cats, sel, false, Modifier.fillMaxWidth()) { sel = it }
-                Spacer(Modifier.height(10.dp))
-                if (kind == Kind.LIVE) {
-                    LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(shown) { it2 -> ChannelRow(st, it2, false) { st.open(it2) } }
-                    }
-                } else {
-                    LazyVerticalGrid(GridCells.Adaptive(105.dp), Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(shown) { Poster(st, it) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PreviewPanel(st: AppState, item: Item?, modifier: Modifier) {
-    Column(modifier.background(Panel, RoundedCornerShape(16.dp)).padding(10.dp)) {
-        if (item == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(T("preview_hint"), color = Muted, fontSize = 13.sp)
-            }
-        } else {
-            var ext by remember(item.id) { mutableStateOf(st.ext) }
-            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(Color.Black)) {
-                VideoSurface(item.playUrl(ext), Modifier.fillMaxSize(), false) {
-                    if (item.needsExt && ext == "m3u8") ext = "ts"
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(item.name, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
-            val progs by produceState<List<Prog>>(emptyList(), item.id) {
-                val p = st.active
-                value = if (p != null && p.type == "xtream" && item.epgId.isNotEmpty()) {
-                    try { Repo.epg(p, item.epgId) } catch (e: Exception) { emptyList() }
-                } else emptyList()
-            }
-            if (progs.isNotEmpty()) {
-                Text(T("now") + "  " + fmtTime(progs[0].start) + "  " + progs[0].title, color = Accent, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (progs.size > 1) Text(T("next") + "  " + fmtTime(progs[1].start) + "  " + progs[1].title, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Button(onClick = { st.open(item) }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                Icon(Icons.Default.Fullscreen, null)
-                Spacer(Modifier.width(6.dp))
-                Text(T("live"))
-            }
-        }
     }
 }
 
@@ -462,49 +248,6 @@ fun SearchScreen(st: AppState) {
 }
 
 // ---------- details / epg ----------
-
-@Composable
-fun DetailsScreen(st: AppState) {
-    val show = st.detail
-    val p = st.active
-    if (show == null || p == null) {
-        return
-    }
-    val state by produceState<List<Episode>?>(null, show.id) {
-        value = try { Repo.episodes(p, show.url) } catch (e: Exception) { emptyList() }
-    }
-    Column(Modifier.fillMaxSize().padding(2.dp)) {
-        SectionTitle(show.name)
-        val eps = state
-        if (eps == null) {
-            Centered { CircularProgressIndicator() }
-        } else if (eps.isEmpty()) {
-            Centered { Text(T("empty"), color = Muted) }
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                var last = -1
-                for (e in eps) {
-                    if (e.season != last) {
-                        last = e.season
-                        val s = e.season
-                        item { Text(T("season") + " " + s, color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp)) }
-                    }
-                    item {
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel2)
-                                .clickable { st.playEpisode(e) }.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.PlayCircle, null, tint = Accent)
-                            Spacer(Modifier.width(10.dp))
-                            Text(e.title, color = White, fontSize = 14.sp)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun EpgScreen(st: AppState) {
@@ -610,7 +353,7 @@ fun PlaylistsScreen(st: AppState) {
             }
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = { st.go(Page.LOGIN) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { st.go(Page.WELCOME) }, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Add, null)
             Spacer(Modifier.width(6.dp))
             Text(T("add_playlist"))
@@ -649,7 +392,7 @@ fun AccountScreen(st: AppState) {
 
 @Composable
 fun LoginScreen(st: AppState) {
-    var mode by remember { mutableStateOf("xtream") }
+    var mode by remember { mutableStateOf(st.loginMode) }
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
@@ -661,9 +404,7 @@ fun LoginScreen(st: AppState) {
             Modifier.weight(0.8f).fillMaxHeight().background(Panel, RoundedCornerShape(18.dp)).padding(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
         ) {
-            Image(painterResource(R.drawable.hero_logo), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit)
-            Spacer(Modifier.height(8.dp))
-            Text(T("add_playlist"), color = Muted, fontSize = 12.sp)
+            Image(painterResource(R.drawable.welcome_art), null, Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
         }
         Column(
             Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()),

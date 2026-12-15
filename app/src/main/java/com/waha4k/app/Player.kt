@@ -3,12 +3,17 @@ package com.waha4k.app
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,16 +25,25 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(url: String, modifier: Modifier, controller: Boolean, onError: (String) -> Unit = {}) {
+fun VideoSurface(
+    url: String,
+    modifier: Modifier,
+    controller: Boolean,
+    onPlayer: (Player) -> Unit = {},
+    onError: (String) -> Unit = {}
+) {
     val ctx = LocalContext.current
     val exo = remember { ExoPlayer.Builder(ctx).build() }
     val cb by rememberUpdatedState(onError)
@@ -43,6 +57,7 @@ fun VideoSurface(url: String, modifier: Modifier, controller: Boolean, onError: 
         exo.addListener(l)
         onDispose { exo.removeListener(l) }
     }
+    LaunchedEffect(exo) { onPlayer(exo) }
     LaunchedEffect(url) {
         exo.setMediaItem(MediaItem.fromUri(url))
         exo.prepare()
@@ -56,6 +71,61 @@ fun VideoSurface(url: String, modifier: Modifier, controller: Boolean, onError: 
             }
         },
         modifier = modifier
+    )
+}
+
+class TrackOpt(val label: String, val group: Tracks.Group, val index: Int, val selected: Boolean)
+
+fun trackOpts(tracks: Tracks, type: Int): List<TrackOpt> {
+    val out = ArrayList<TrackOpt>()
+    for (g in tracks.groups) {
+        if (g.type != type) continue
+        for (i in 0 until g.length) {
+            if (!g.isTrackSupported(i)) continue
+            val f = g.getTrackFormat(i)
+            val name = listOfNotNull(f.label, f.language).firstOrNull() ?: ("Track " + (out.size + 1))
+            out.add(TrackOpt(name, g, i, g.isTrackSelected(i)))
+        }
+    }
+    return out
+}
+
+fun selectTrack(pl: Player, opt: TrackOpt?, type: Int) {
+    val b = pl.trackSelectionParameters.buildUpon()
+    if (opt == null) {
+        b.setTrackTypeDisabled(type, true)
+    } else {
+        b.setTrackTypeDisabled(type, false)
+        b.setOverrideForType(TrackSelectionOverride(opt.group.mediaTrackGroup, opt.index))
+    }
+    pl.trackSelectionParameters = b.build()
+}
+
+@Composable
+fun TrackDialog(title: String, opts: List<TrackOpt>, offLabel: String?, onPick: (TrackOpt?) -> Unit, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        containerColor = Panel,
+        title = { Text(title, color = White) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (offLabel != null) {
+                    Text(
+                        offLabel, color = White,
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(null); onClose() }.padding(12.dp)
+                    )
+                }
+                for (o in opts) {
+                    Text(
+                        (if (o.selected) "✓ " else "") + o.label,
+                        color = if (o.selected) Gold else White,
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(o); onClose() }.padding(12.dp)
+                    )
+                }
+                if (opts.isEmpty()) Text(T("no_tracks"), color = Muted)
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text(T("close"), color = Accent) } }
     )
 }
 
@@ -76,18 +146,31 @@ fun PlayerScreen(st: AppState) {
             ctrl.hide(WindowInsetsCompat.Type.systemBars())
         }
         onDispose {
-            if (act != null) {
-                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                ctrl?.show(WindowInsetsCompat.Type.systemBars())
-            }
+            ctrl?.show(WindowInsetsCompat.Type.systemBars())
         }
     }
     var tryExt by remember(t) { mutableStateOf(st.ext) }
     var err by remember(t) { mutableStateOf<String?>(null) }
+    var player by remember(t) { mutableStateOf<Player?>(null) }
+    var tracks by remember(t) { mutableStateOf(Tracks.EMPTY) }
+    var dialog by remember(t) { mutableStateOf("") }
+    DisposableEffect(player) {
+        val pl = player
+        val l = object : Player.Listener {
+            override fun onTracksChanged(newTracks: Tracks) {
+                tracks = newTracks
+            }
+        }
+        if (pl != null) {
+            pl.addListener(l)
+            tracks = pl.currentTracks
+        }
+        onDispose { pl?.removeListener(l) }
+    }
     val item = t.item
     val url = if (item != null && item.needsExt) item.playUrl(tryExt) else t.url
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        VideoSurface(url, Modifier.fillMaxSize(), true) { code ->
+        VideoSurface(url, Modifier.fillMaxSize(), true, onPlayer = { player = it }) { code ->
             if (item != null && item.needsExt && tryExt == "m3u8") {
                 tryExt = "ts"
             } else {
@@ -95,11 +178,13 @@ fun PlayerScreen(st: AppState) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().background(Color(0x66000000)).padding(8.dp),
+            Modifier.fillMaxWidth().background(Color(0x66000000)).padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = { st.back() }) { Icon(Icons.Default.ArrowBack, null, tint = Color.White) }
-            Text(t.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(t.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+            TextButton(onClick = { dialog = "audio" }) { Text(T("audio"), color = Gold) }
+            TextButton(onClick = { dialog = "text" }) { Text(T("subtitles"), color = Gold) }
         }
         val e = err
         if (e != null) {
@@ -108,5 +193,14 @@ fun PlayerScreen(st: AppState) {
                 modifier = Modifier.align(Alignment.Center).background(Color(0xAA000000)).padding(12.dp)
             )
         }
+    }
+    val pl = player
+    if (dialog == "audio" && pl != null) {
+        TrackDialog(T("audio"), trackOpts(tracks, C.TRACK_TYPE_AUDIO), null,
+            { o -> if (o != null) selectTrack(pl, o, C.TRACK_TYPE_AUDIO) }, { dialog = "" })
+    }
+    if (dialog == "text" && pl != null) {
+        TrackDialog(T("subtitles"), trackOpts(tracks, C.TRACK_TYPE_TEXT), T("off"),
+            { o -> selectTrack(pl, o, C.TRACK_TYPE_TEXT) }, { dialog = "" })
     }
 }

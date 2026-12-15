@@ -7,9 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.launch
 
-enum class Page { HOME, LIVE, MOVIES, SERIES, FAVORITES, SEARCH, SETTINGS, LOGIN, EPG, PLAYER, DETAILS, LANGUAGE, PLAYLISTS, ACCOUNT }
+enum class Page { WELCOME, HOME, LIVE, MOVIES, SERIES, FAVORITES, SEARCH, SETTINGS, LOGIN, EPG, PLAYER, DETAILS, LANGUAGE, PLAYLISTS, ACCOUNT }
 
 data class PlayTarget(val title: String, val item: Item?, val url: String)
 
@@ -31,12 +34,15 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     var detail by mutableStateOf<Item?>(null)
     var epgItem by mutableStateOf<Item?>(null)
     var query by mutableStateOf("")
+    var loginMode by mutableStateOf("xtream")
+    val epgCache = mutableStateMapOf<String, List<Prog>>()
+    private val epgSem = Semaphore(4)
 
     val active: Playlist?
         get() = playlists.firstOrNull { it.id == activeId } ?: playlists.firstOrNull()
 
     fun start() {
-        if (playlists.isEmpty()) page = Page.LOGIN else reload()
+        if (playlists.isEmpty()) page = Page.WELCOME else reload()
     }
 
     fun go(p: Page) {
@@ -61,6 +67,7 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     fun reload() {
         val p = active ?: return
         job?.cancel()
+        epgCache.clear()
         loading = true
         error = null
         job = scope.launch {
@@ -99,7 +106,7 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
             if (l.isEmpty()) {
                 activeId = ""
                 store.activeId = ""
-                root(Page.LOGIN)
+                root(Page.WELCOME)
             } else {
                 setActive(l[0].id)
             }
@@ -128,12 +135,28 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     }
 
     fun open(item: Item) {
-        if (item.kind == Kind.SERIES && !item.direct) {
+        if (item.kind == Kind.LIVE || (item.kind == Kind.SERIES && item.direct)) {
+            playItem(item)
+        } else {
             detail = item
             go(Page.DETAILS)
-        } else {
-            play = PlayTarget(item.name, item, item.playUrl(ext))
-            go(Page.PLAYER)
+        }
+    }
+
+    fun playItem(item: Item) {
+        play = PlayTarget(item.name, item, item.playUrl(ext))
+        go(Page.PLAYER)
+    }
+
+    suspend fun loadEpg(item: Item) {
+        val p = active ?: return
+        if (p.type != "xtream" || item.epgId.isEmpty() || epgCache.containsKey(item.id)) return
+        try {
+            val r = epgSem.withPermit { Repo.epg(p, item.epgId, 4) }
+            epgCache[item.id] = r
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            epgCache[item.id] = emptyList()
         }
     }
 

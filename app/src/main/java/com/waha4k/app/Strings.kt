@@ -33,7 +33,22 @@ private val EN = mapOf(
     "expires" to "Expires", "connections" to "Connections", "fill_all" to "Please fill all fields",
     "preview_hint" to "Tap a channel to preview, tap again for fullscreen", "favs_empty" to "No favorites yet",
     "clear_favs" to "Clear favorites", "play_error" to "Playback error", "no_epg" to "No program info",
-    "version" to "Version", "type" to "Type", "server" to "Server", "name" to "Name"
+    "version" to "Version", "type" to "Type", "server" to "Server", "name" to "Name",
+    "welcome_title" to "Welcome to WHAHA4K",
+    "welcome_sub" to "Sign in to enjoy a better viewing experience",
+    "xtream_sub" to "Server : Port : Username : Password",
+    "m3u_sub" to "Add your M3U URL",
+    "or" to "or",
+    "see_all" to "See all",
+    "play" to "Play",
+    "audio" to "Audio",
+    "subtitles" to "Subtitles",
+    "off" to "Off",
+    "close" to "Close",
+    "no_tracks" to "No tracks available",
+    "channels_n" to "channels",
+    "tv_hint" to "Select a channel to preview",
+    "current_pl" to "Current playlist"
 )
 
 private val AR = mapOf(
@@ -52,7 +67,22 @@ private val AR = mapOf(
     "expires" to "ينتهي في", "connections" to "الاتصالات", "fill_all" to "املأ كل الحقول",
     "preview_hint" to "اضغط على قناة للمعاينة، واضغط مرة أخرى لملء الشاشة", "favs_empty" to "لا توجد مفضلات",
     "clear_favs" to "مسح المفضلة", "play_error" to "خطأ في التشغيل", "no_epg" to "لا توجد معلومات برامج",
-    "version" to "الإصدار", "type" to "النوع", "server" to "السيرفر", "name" to "الاسم"
+    "version" to "الإصدار", "type" to "النوع", "server" to "السيرفر", "name" to "الاسم",
+    "welcome_title" to "مرحباً بكم في WHAHA4K",
+    "welcome_sub" to "سجّل الدخول للاستمتاع بمشاهدة أفضل",
+    "xtream_sub" to "السيرفر : المنفذ : المستخدم : كلمة المرور",
+    "m3u_sub" to "أضف رابط M3U",
+    "or" to "أو",
+    "see_all" to "عرض الكل",
+    "play" to "تشغيل",
+    "audio" to "الصوت",
+    "subtitles" to "الترجمة",
+    "off" to "إيقاف",
+    "close" to "إغلاق",
+    "no_tracks" to "لا توجد مسارات",
+    "channels_n" to "قناة",
+    "tv_hint" to "اختر قناة للمعاينة",
+    "current_pl" to "القائمة الحالية"
 )
 
 private val FR = mapOf(
@@ -71,6 +101,21 @@ private val FR = mapOf(
     "expires" to "Expire le", "connections" to "Connexions", "fill_all" to "Remplissez tous les champs",
     "preview_hint" to "Touchez une chaîne pour l'aperçu, touchez encore pour le plein écran", "favs_empty" to "Aucun favori",
     "clear_favs" to "Effacer les favoris", "play_error" to "Erreur de lecture", "no_epg" to "Pas d'infos programme",
-    "version" to "Version", "type" to "Type", "server" to "Serveur", "name" to "Nom"
+    "version" to "Version", "type" to "Type", "server" to "Serveur", "name" to "Nom",
+    "welcome_title" to "Bienvenue sur WHAHA4K",
+    "welcome_sub" to "Connectez-vous pour une meilleure expérience",
+    "xtream_sub" to "Serveur : Port : Utilisateur : Mot de passe",
+    "m3u_sub" to "Ajoutez votre lien M3U",
+    "or" to "ou",
+    "see_all" to "Tout voir",
+    "play" to "Lire",
+    "audio" to "Audio",
+    "subtitles" to "Sous-titres",
+    "off" to "Désactivé",
+    "close" to "Fermer",
+    "no_tracks" to "Aucune piste",
+    "channels_n" to "chaînes",
+    "tv_hint" to "Choisissez une chaîne",
+    "current_pl" to "Liste actuelle"
 )
 

@@ -40,7 +40,8 @@ data class Playlist(
 
 data class Catalog(val live: List<Item>, val movies: List<Item>, val series: List<Item>)
 data class Episode(val title: String, val url: String, val season: Int)
-data class Prog(val title: String, val start: Long, val end: Long)
+data class Prog(val title: String, val start: Long, val end: Long, val desc: String = "")
+data class Detail(val plot: String, val meta: String, val episodes: List<Episode>)
 
 private fun JSONObject.str(k: String): String = if (isNull(k)) "" else optString(k, "")
 
@@ -230,64 +231,88 @@ object Repo {
         return Catalog(live, movies, series)
     }
 
-    suspend fun episodes(p: Playlist, seriesId: String, ext: String = "mp4"): List<Episode> =
-        withContext(Dispatchers.IO) {
+    private fun meta(o: JSONObject, vararg keys: String): String =
+        keys.map { o.str(it) }.filter { it.isNotEmpty() && it != "0" }.joinToString(" • ")
+
+    private fun parseEpisodes(o: JSONObject, base: String, u: String, pw: String, ext: String): List<Episode> {
+        val out = ArrayList<Episode>()
+        val eps = o.opt("episodes")
+        val groups = ArrayList<Pair<Int, JSONArray>>()
+        if (eps is JSONObject) {
+            val keys = eps.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val a = eps.optJSONArray(k) ?: continue
+                groups.add(Pair(k.toIntOrNull() ?: 0, a))
+            }
+        } else if (eps is JSONArray) {
+            for (i in 0 until eps.length()) {
+                val a = eps.optJSONArray(i) ?: continue
+                groups.add(Pair(i + 1, a))
+            }
+        }
+        groups.sortBy { it.first }
+        for (g in groups) {
+            for (i in 0 until g.second.length()) {
+                val e = g.second.optJSONObject(i) ?: continue
+                val id = e.str("id")
+                var x = e.str("container_extension")
+                if (x.isEmpty()) x = ext
+                var title = e.str("title")
+                if (title.isEmpty()) title = "Episode " + e.str("episode_num")
+                out.add(Episode(title, base + "/series/" + u + "/" + pw + "/" + id + "." + x, g.first))
+            }
+        }
+        return out
+    }
+
+    suspend fun detail(p: Playlist, item: Item, ext: String): Detail = withContext(Dispatchers.IO) {
+        if (p.type != "xtream") {
+            Detail("", "", emptyList())
+        } else {
             val base = base(p.server)
             val u = p.user.trim()
             val pw = p.pass.trim()
-            val api = base + "/player_api.php?username=" + enc(u) + "&password=" + enc(pw) +
-                "&action=get_series_info&series_id=" + enc(seriesId)
-            val o = JSONObject(getText(api))
-            val out = ArrayList<Episode>()
-            val eps = o.opt("episodes")
-            val groups = ArrayList<Pair<Int, JSONArray>>()
-            if (eps is JSONObject) {
-                val keys = eps.keys()
-                while (keys.hasNext()) {
-                    val k = keys.next()
-                    val a = eps.optJSONArray(k) ?: continue
-                    groups.add(Pair(k.toIntOrNull() ?: 0, a))
-                }
-            } else if (eps is JSONArray) {
-                for (i in 0 until eps.length()) {
-                    val a = eps.optJSONArray(i) ?: continue
-                    groups.add(Pair(i + 1, a))
-                }
+            val api = base + "/player_api.php?username=" + enc(u) + "&password=" + enc(pw)
+            if (item.kind == Kind.SERIES && !item.direct) {
+                val o = JSONObject(getText(api + "&action=get_series_info&series_id=" + enc(item.url)))
+                val info = o.optJSONObject("info") ?: JSONObject()
+                Detail(info.str("plot"), meta(info, "genre", "releaseDate", "episode_run_time", "rating"),
+                    parseEpisodes(o, base, u, pw, ext))
+            } else if (item.kind == Kind.MOVIE) {
+                val id = item.id.substringAfter('|')
+                val o = JSONObject(getText(api + "&action=get_vod_info&vod_id=" + enc(id)))
+                val info = o.optJSONObject("info") ?: JSONObject()
+                var plot = info.str("plot")
+                if (plot.isEmpty()) plot = info.str("description")
+                Detail(plot, meta(info, "genre", "releasedate", "duration", "rating"), emptyList())
+            } else {
+                Detail("", "", emptyList())
             }
-            groups.sortBy { it.first }
-            for (g in groups) {
-                for (i in 0 until g.second.length()) {
-                    val e = g.second.optJSONObject(i) ?: continue
-                    val id = e.str("id")
-                    var x = e.str("container_extension")
-                    if (x.isEmpty()) x = ext
-                    var title = e.str("title")
-                    if (title.isEmpty()) title = "Episode " + e.str("episode_num")
-                    out.add(Episode(title, base + "/series/" + u + "/" + pw + "/" + id + "." + x, g.first))
-                }
-            }
-            out
         }
+    }
 
-    suspend fun epg(p: Playlist, streamId: String): List<Prog> = withContext(Dispatchers.IO) {
+    private fun b64(s: String): String = try {
+        String(Base64.decode(s, Base64.DEFAULT), Charsets.UTF_8)
+    } catch (ex: Exception) {
+        s
+    }
+
+    suspend fun epg(p: Playlist, streamId: String, limit: Int = 8): List<Prog> = withContext(Dispatchers.IO) {
         val base = base(p.server)
         val api = base + "/player_api.php?username=" + enc(p.user.trim()) + "&password=" + enc(p.pass.trim()) +
-            "&action=get_short_epg&stream_id=" + enc(streamId) + "&limit=8"
+            "&action=get_short_epg&stream_id=" + enc(streamId) + "&limit=" + limit
         val o = JSONObject(getText(api))
         val a = o.optJSONArray("epg_listings") ?: JSONArray()
         val out = ArrayList<Prog>()
         for (i in 0 until a.length()) {
             val e = a.optJSONObject(i) ?: continue
-            val title = try {
-                String(Base64.decode(e.str("title"), Base64.DEFAULT), Charsets.UTF_8)
-            } catch (ex: Exception) {
-                e.str("title")
-            }
             out.add(
                 Prog(
-                    title,
+                    b64(e.str("title")),
                     e.str("start_timestamp").toLongOrNull() ?: 0L,
-                    e.str("stop_timestamp").toLongOrNull() ?: 0L
+                    e.str("stop_timestamp").toLongOrNull() ?: 0L,
+                    b64(e.str("description"))
                 )
             )
         }

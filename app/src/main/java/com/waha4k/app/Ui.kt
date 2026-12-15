@@ -2,6 +2,7 @@ package com.waha4k.app
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,19 +39,29 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val Bg = Color(0xFF0A0A1C)
-val Panel = Color(0xFF15172E)
-val Panel2 = Color(0xFF1F2243)
-val Accent = Color(0xFF22D3EE)
-val Purple = Color(0xFF8B3DFF)
-val Muted = Color(0xFF9AA3BC)
-val White = Color(0xFFF4F8FF)
+val Bg = Color(0xFF071426)
+val Panel = Color(0xFF10243D)
+val Panel2 = Color(0xFF17466C)
+val Accent = Color(0xFF21B8FF)
+val Gold = Color(0xFFFFC44D)
+val Muted = Color(0xFF9EB2C9)
+val White = Color(0xFFF5F8FC)
 
 // ---------- small helpers ----------
 
 @Composable
 fun SectionTitle(title: String) {
-    Text(title, color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
+    // the page title is shown in the header
+}
+
+@Composable
+fun Modifier.tv(onClick: () -> Unit, base: Color, shape: RoundedCornerShape): Modifier {
+    var focus by remember { mutableStateOf(false) }
+    return this.background(if (focus) Panel2 else base, shape)
+        .border(if (focus) 2.dp else 0.dp, if (focus) Gold else Color.Transparent, shape)
+        .onFocusChanged { focus = it.isFocused }
+        .clip(shape)
+        .clickable { onClick() }
 }
 
 @Composable
@@ -78,20 +90,6 @@ fun fmtTime(ts: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).f
 
 // ---------- chrome ----------
 
-@Composable
-fun TopBar(st: AppState) {
-    Row(Modifier.fillMaxWidth().background(Bg).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(36.dp))
-        Spacer(Modifier.width(10.dp))
-        Text("WAHA", color = Accent, fontSize = 21.sp, fontWeight = FontWeight.Black)
-        Text(" 4K", color = White, fontSize = 18.sp, fontWeight = FontWeight.Light)
-        Spacer(Modifier.weight(1f))
-        val a = st.active
-        if (a != null) Text(a.name, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp))
-        IconButton(onClick = { st.go(Page.LANGUAGE) }) { Icon(Icons.Default.Language, null, tint = Accent) }
-    }
-}
-
 fun navIcon(p: Page): ImageVector = when (p) {
     Page.HOME -> Icons.Default.Home
     Page.LIVE -> Icons.Default.Tv
@@ -105,78 +103,130 @@ fun navIcon(p: Page): ImageVector = when (p) {
 fun pageKey(p: Page): String = p.name.lowercase()
 
 @Composable
-fun SideNav(st: AppState) {
-    Column(
-        Modifier.width(76.dp).fillMaxHeight().background(Panel).padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES, Page.FAVORITES, Page.SEARCH, Page.SETTINGS).forEach { p ->
-            IconButton(onClick = { st.root(p) }) {
-                Icon(navIcon(p), null, tint = if (p == st.page) Accent else Muted, modifier = Modifier.size(26.dp))
-            }
+fun Header(st: AppState) {
+    val title = when (st.page) {
+        Page.LOGIN -> T("add_playlist")
+        Page.DETAILS -> st.detail?.name ?: ""
+        Page.LANGUAGE -> T("choose_language")
+        else -> T(pageKey(st.page))
+    }
+    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (st.canBack()) {
+            IconButton(onClick = { st.back() }) { Icon(Icons.Default.ArrowBack, null, tint = White) }
         }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val a = st.active
+            Text(if (a != null) a.name else T("tagline"), color = Muted, fontSize = 10.sp, maxLines = 1)
+        }
+        IconButton(onClick = { st.go(Page.SEARCH) }) { Icon(Icons.Default.Search, null, tint = Accent) }
+        IconButton(onClick = { st.go(Page.LANGUAGE) }) { Icon(Icons.Default.Language, null, tint = Accent) }
+        Text("4K", color = Gold, fontWeight = FontWeight.Black, fontSize = 20.sp, modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
 @Composable
-fun BottomNav(st: AppState) {
-    NavigationBar(containerColor = Panel) {
-        listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES, Page.SETTINGS).forEach { p ->
-            NavigationBarItem(
-                selected = st.page == p,
-                onClick = { st.root(p) },
-                icon = { Icon(navIcon(p), null) },
-                label = { Text(T(pageKey(p)), maxLines = 1, fontSize = 10.sp) }
-            )
+fun SideNav(st: AppState) {
+    Column(
+        Modifier.width(140.dp).fillMaxHeight().background(Panel, RoundedCornerShape(20.dp))
+            .verticalScroll(rememberScrollState()).padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(44.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("whaha", color = White, fontSize = 18.sp, fontWeight = FontWeight.Black)
+            Text("4K", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+        }
+        Spacer(Modifier.height(8.dp))
+        listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES, Page.FAVORITES, Page.SETTINGS).forEach { p ->
+            val cur = p == st.page
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 2.dp)
+                    .tv({ st.root(p) }, if (cur) Panel2 else Color.Transparent, RoundedCornerShape(12.dp)).padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(navIcon(p), null, tint = if (cur) Gold else Muted, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(T(pageKey(p)), color = if (cur) White else Muted, fontSize = 12.sp, maxLines = 1,
+                    fontWeight = if (cur) FontWeight.Bold else FontWeight.Normal)
+            }
         }
     }
 }
 
 // ---------- home ----------
 
-class Tile(val key: String, val icon: ImageVector, val c1: Color, val c2: Color, val action: () -> Unit)
+@Composable
+fun FeatureTile(title: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.tv(onClick, Panel, RoundedCornerShape(16.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Gold, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.width(9.dp))
+            Text(title, color = White, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
+        }
+    }
+}
 
 @Composable
-fun HomeScreen(st: AppState, wide: Boolean, exit: () -> Unit) {
-    val tiles = listOf(
-        Tile("live", Icons.Default.LiveTv, Color(0xFF0EA5C6), Color(0xFF2563EB)) { st.go(Page.LIVE) },
-        Tile("movies", Icons.Default.Movie, Color(0xFF6D28D9), Color(0xFF8B3DFF)) { st.go(Page.MOVIES) },
-        Tile("series", Icons.Default.VideoLibrary, Color(0xFFDB2777), Color(0xFF8B3DFF)) { st.go(Page.SERIES) },
-        Tile("account", Icons.Default.AccountCircle, Color(0xFF2563EB), Color(0xFF4F46E5)) { st.go(Page.ACCOUNT) },
-        Tile("playlists", Icons.Default.PlaylistPlay, Color(0xFF0891B2), Color(0xFF0E7490)) { st.go(Page.PLAYLISTS) },
-        Tile("settings", Icons.Default.Settings, Color(0xFF475569), Color(0xFF334155)) { st.go(Page.SETTINGS) },
-        Tile("reload", Icons.Default.Refresh, Color(0xFF16A34A), Color(0xFF0F766E)) { st.reload() },
-        Tile("exit", Icons.Default.PowerSettingsNew, Color(0xFFDC2626), Color(0xFF9F1239)) { exit() }
-    )
-    val cols = if (wide) 4 else 2
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(T("tagline"), color = Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(4.dp))
-        if (st.loading) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(T("loading"), color = Accent, fontSize = 12.sp)
-            }
-        }
-        val e = st.error
-        if (e != null) Text(T("error_title") + ": " + e, color = Color(0xFFFF6B6B), fontSize = 12.sp)
-        Spacer(Modifier.height(12.dp))
-        for (row in tiles.chunked(cols)) {
-            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (t in row) {
-                    Column(
-                        Modifier.weight(1f).height(if (wide) 120.dp else 110.dp).clip(RoundedCornerShape(20.dp))
-                            .background(Brush.linearGradient(listOf(t.c1, t.c2)))
-                            .clickable { t.action() }.padding(14.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Icon(t.icon, null, tint = Color.White, modifier = Modifier.size(32.dp))
-                        Text(T(t.key), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+fun SmallTile(title: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.tv(onClick, Panel, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = Accent, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(title, color = White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+fun HomeScreen(st: AppState, exit: () -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth().weight(1f)
+                .background(Brush.horizontalGradient(listOf(Color(0xFF123B61), Color(0xFF0B1A2D))), RoundedCornerShape(22.dp))
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("WELCOME TO", color = Accent, fontSize = 11.sp, letterSpacing = 3.sp)
+                Text("whaha4k", color = White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                Text(T("tagline"), color = Muted, fontSize = 13.sp)
+                if (st.loading) {
+                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(T("loading"), color = Accent, fontSize = 12.sp)
                     }
                 }
-                for (i in row.size until cols) Spacer(Modifier.weight(1f))
+                val e = st.error
+                if (e != null) Text(T("error_title") + ": " + e, color = Color(0xFFFF6B6B), fontSize = 11.sp, maxLines = 2)
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = { st.go(Page.LIVE) }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                    Icon(Icons.Default.PlayArrow, null, tint = Bg)
+                    Spacer(Modifier.width(6.dp))
+                    Text(T("live"), color = Bg, fontWeight = FontWeight.Bold)
+                }
             }
+            Image(
+                painterResource(R.drawable.hero_logo), null,
+                Modifier.fillMaxHeight().weight(1f).clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Fit
+            )
+        }
+        Row(Modifier.fillMaxWidth().height(70.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            FeatureTile(T("live"), Icons.Default.Tv, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.LIVE) }
+            FeatureTile(T("movies"), Icons.Default.Movie, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.MOVIES) }
+            FeatureTile(T("series"), Icons.Default.VideoLibrary, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.SERIES) }
+        }
+        Row(Modifier.fillMaxWidth().height(44.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SmallTile(T("account"), Icons.Default.AccountCircle, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.ACCOUNT) }
+            SmallTile(T("playlists"), Icons.Default.PlaylistPlay, Modifier.weight(1f).fillMaxHeight()) { st.go(Page.PLAYLISTS) }
+            SmallTile(T("reload"), Icons.Default.Refresh, Modifier.weight(1f).fillMaxHeight()) { st.reload() }
+            SmallTile(T("exit"), Icons.Default.PowerSettingsNew, Modifier.weight(1f).fillMaxHeight()) { exit() }
         }
     }
 }
@@ -291,7 +341,7 @@ fun BrowseScreen(st: AppState, kind: Kind, wide: Boolean) {
         if (list0.isEmpty()) {
             Centered { Text(T("empty"), color = Muted) }
         } else if (wide) {
-            Row(Modifier.fillMaxSize().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CategoryPanel(cats, sel, true, Modifier.weight(0.8f).fillMaxHeight()) { sel = it }
                 if (kind == Kind.LIVE) {
                     LazyColumn(Modifier.weight(1.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -382,7 +432,7 @@ fun FavoritesScreen(st: AppState) {
         val list = remember(cat, st.favorites) {
             (cat.live + cat.movies + cat.series).filter { it.id in st.favorites }
         }
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(2.dp)) {
             SectionTitle(T("favorites"))
             if (list.isEmpty()) Centered { Text(T("favs_empty"), color = Muted) } else ItemList(st, list)
         }
@@ -398,7 +448,7 @@ fun SearchScreen(st: AppState) {
             else (cat.live.asSequence() + cat.movies.asSequence() + cat.series.asSequence())
                 .filter { it.name.contains(q, ignoreCase = true) }.take(200).toList()
         }
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(2.dp)) {
             SectionTitle(T("search"))
             OutlinedTextField(
                 value = q, onValueChange = { st.query = it }, singleLine = true,
@@ -423,7 +473,7 @@ fun DetailsScreen(st: AppState) {
     val state by produceState<List<Episode>?>(null, show.id) {
         value = try { Repo.episodes(p, show.url) } catch (e: Exception) { emptyList() }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(2.dp)) {
         SectionTitle(show.name)
         val eps = state
         if (eps == null) {
@@ -466,7 +516,7 @@ fun EpgScreen(st: AppState) {
     val state by produceState<List<Prog>?>(null, item.id) {
         value = try { Repo.epg(p, item.epgId) } catch (e: Exception) { emptyList() }
     }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(2.dp)) {
         SectionTitle(T("epg"))
         Text(item.name, color = Accent, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
@@ -509,7 +559,7 @@ fun SettingsRow(title: String, value: String, icon: ImageVector, onClick: () -> 
 
 @Composable
 fun SettingsScreen(st: AppState) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(2.dp)) {
         SectionTitle(T("settings"))
         SettingsRow(T("language"), st.lang, Icons.Default.Language) { st.go(Page.LANGUAGE) }
         SettingsRow(T("stream_format"), st.ext.uppercase(), Icons.Default.PlayCircle) {
@@ -525,7 +575,7 @@ fun SettingsScreen(st: AppState) {
 
 @Composable
 fun LanguageScreen(st: AppState) {
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(2.dp)) {
         SectionTitle(T("choose_language"))
         listOf("العربية", "English", "Français").forEach { l ->
             Row(
@@ -542,7 +592,7 @@ fun LanguageScreen(st: AppState) {
 
 @Composable
 fun PlaylistsScreen(st: AppState) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(2.dp)) {
         SectionTitle(T("playlists"))
         for (p in st.playlists) {
             Row(
@@ -580,7 +630,7 @@ fun AccountScreen(st: AppState) {
             try { Repo.account(p) } catch (e: Exception) { emptyList() }
         } else emptyList()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(2.dp)) {
         SectionTitle(T("account"))
         val rows = ArrayList<Pair<String, String>>()
         rows.add(Pair(T("name"), p.name))
@@ -605,45 +655,54 @@ fun LoginScreen(st: AppState) {
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(96.dp))
-        Text("WAHA 4K", color = Accent, fontSize = 26.sp, fontWeight = FontWeight.Black)
-        Text(T("add_playlist"), color = Muted)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = mode == "xtream", onClick = { mode = "xtream" }, label = { Text(T("xtream")) })
-            FilterChip(selected = mode == "m3u", onClick = { mode = "m3u" }, label = { Text("M3U") })
+    val fillAll = T("fill_all")
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(
+            Modifier.weight(0.8f).fillMaxHeight().background(Panel, RoundedCornerShape(18.dp)).padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+        ) {
+            Image(painterResource(R.drawable.hero_logo), null, Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit)
+            Spacer(Modifier.height(8.dp))
+            Text(T("add_playlist"), color = Muted, fontSize = 12.sp)
         }
-        OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(T("playlist_name")) })
-        OutlinedTextField(
-            url, { url = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(if (mode == "m3u") T("m3u_link") else T("server_url")) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-        )
-        if (mode == "xtream") {
-            OutlinedTextField(user, { user = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(T("username")) })
+        Column(
+            Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = mode == "xtream", onClick = { mode = "xtream" }, label = { Text(T("xtream")) })
+                FilterChip(selected = mode == "m3u", onClick = { mode = "m3u" }, label = { Text("M3U") })
+            }
+            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(T("playlist_name")) })
             OutlinedTextField(
-                pass, { pass = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(T("password")) },
-                visualTransformation = PasswordVisualTransformation()
+                url, { url = it }, Modifier.fillMaxWidth(), singleLine = true,
+                label = { Text(if (mode == "m3u") T("m3u_link") else T("server_url")) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
             )
-        }
-        if (msg.isNotEmpty()) Text(msg, color = Color(0xFFFF6B6B), fontSize = 12.sp)
-        val fillAll = T("fill_all")
-        Button(
-            onClick = {
-                val ok = url.isNotBlank() && (mode == "m3u" || (user.isNotBlank() && pass.isNotBlank()))
-                if (!ok) {
-                    msg = fillAll
-                } else {
-                    val id = java.util.UUID.randomUUID().toString().take(8)
-                    val nm = if (name.isBlank()) "Waha " + (st.playlists.size + 1) else name.trim()
-                    st.addPlaylist(Playlist(id, nm, mode, url.trim(), user.trim(), pass.trim()))
+            if (mode == "xtream") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(user, { user = it }, Modifier.weight(1f), singleLine = true, label = { Text(T("username")) })
+                    OutlinedTextField(
+                        pass, { pass = it }, Modifier.weight(1f), singleLine = true, label = { Text(T("password")) },
+                        visualTransformation = PasswordVisualTransformation()
+                    )
                 }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text(T("save")) }
-        if (st.playlists.isNotEmpty()) TextButton(onClick = { st.back() }) { Text(T("home")) }
+            }
+            if (msg.isNotEmpty()) Text(msg, color = Color(0xFFFF6B6B), fontSize = 12.sp)
+            Button(
+                onClick = {
+                    val ok = url.isNotBlank() && (mode == "m3u" || (user.isNotBlank() && pass.isNotBlank()))
+                    if (!ok) {
+                        msg = fillAll
+                    } else {
+                        val id = java.util.UUID.randomUUID().toString().take(8)
+                        val nm = if (name.isBlank()) "Waha " + (st.playlists.size + 1) else name.trim()
+                        st.addPlaylist(Playlist(id, nm, mode, url.trim(), user.trim(), pass.trim()))
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Gold),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(T("save"), color = Bg, fontWeight = FontWeight.Bold) }
+        }
     }
 }

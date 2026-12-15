@@ -77,7 +77,7 @@ fun PlayerScreen(st: AppState) {
         }
         onDispose {
             if (act != null) {
-                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                act.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 ctrl?.show(WindowInsetsCompat.Type.systemBars())
             }
         }

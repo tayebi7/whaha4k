@@ -11,7 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -22,7 +23,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = darkColorScheme(
-                    primary = Accent, secondary = Purple, background = Bg,
+                    primary = Accent, secondary = Gold, background = Bg,
                     surface = Panel, onBackground = White, onSurface = White, onPrimary = Bg
                 )
             ) { WahaApp() }
@@ -36,7 +37,6 @@ fun WahaApp() {
     val scope = rememberCoroutineScope()
     val st = remember { AppState(ctx.applicationContext, scope) }
     LaunchedEffect(Unit) { st.start() }
-    val wide = LocalConfiguration.current.screenWidthDp >= 800
     BackHandler(enabled = st.canBack()) { st.back() }
     val rtl = st.lang == "العربية"
     CompositionLocalProvider(
@@ -46,17 +46,21 @@ fun WahaApp() {
         if (st.page == Page.PLAYER) {
             Box(Modifier.fillMaxSize().background(Bg)) { PlayerScreen(st) }
         } else {
-            val showNav = st.page in listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES, Page.FAVORITES, Page.SEARCH, Page.SETTINGS)
-            Column(Modifier.fillMaxSize().background(Bg).systemBarsPadding()) {
-                TopBar(st)
-                Row(Modifier.weight(1f)) {
-                    if (wide && showNav) SideNav(st)
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
+            Row(
+                Modifier.fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF0A1D35), Bg)))
+                    .systemBarsPadding().padding(10.dp)
+            ) {
+                SideNav(st)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Header(st)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
                         when (st.page) {
-                            Page.HOME -> HomeScreen(st, wide) { (ctx as? Activity)?.finish() }
-                            Page.LIVE -> BrowseScreen(st, Kind.LIVE, wide)
-                            Page.MOVIES -> BrowseScreen(st, Kind.MOVIE, wide)
-                            Page.SERIES -> BrowseScreen(st, Kind.SERIES, wide)
+                            Page.HOME -> HomeScreen(st) { (ctx as? Activity)?.finish() }
+                            Page.LIVE -> BrowseScreen(st, Kind.LIVE, true)
+                            Page.MOVIES -> BrowseScreen(st, Kind.MOVIE, true)
+                            Page.SERIES -> BrowseScreen(st, Kind.SERIES, true)
                             Page.FAVORITES -> FavoritesScreen(st)
                             Page.SEARCH -> SearchScreen(st)
                             Page.SETTINGS -> SettingsScreen(st)
@@ -70,7 +74,6 @@ fun WahaApp() {
                         }
                     }
                 }
-                if (!wide && showNav) BottomNav(st)
             }
         }
     }

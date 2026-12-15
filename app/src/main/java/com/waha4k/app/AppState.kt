@@ -1,0 +1,144 @@
+package com.waha4k.app
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+enum class Page { HOME, LIVE, MOVIES, SERIES, FAVORITES, SEARCH, SETTINGS, LOGIN, EPG, PLAYER, DETAILS, LANGUAGE, PLAYLISTS, ACCOUNT }
+
+data class PlayTarget(val title: String, val item: Item?, val url: String)
+
+class AppState(ctx: Context, private val scope: CoroutineScope) {
+    private val store = Store(ctx)
+    private var job: Job? = null
+
+    var page by mutableStateOf(Page.HOME)
+    val stack = mutableStateListOf<Page>()
+    var lang by mutableStateOf(store.lang)
+    var ext by mutableStateOf(store.ext)
+    var playlists by mutableStateOf(store.playlists())
+    var activeId by mutableStateOf(store.activeId)
+    var catalog by mutableStateOf<Catalog?>(null)
+    var loading by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
+    var favorites by mutableStateOf(store.favorites())
+    var play by mutableStateOf<PlayTarget?>(null)
+    var detail by mutableStateOf<Item?>(null)
+    var epgItem by mutableStateOf<Item?>(null)
+    var query by mutableStateOf("")
+
+    val active: Playlist?
+        get() = playlists.firstOrNull { it.id == activeId } ?: playlists.firstOrNull()
+
+    fun start() {
+        if (playlists.isEmpty()) page = Page.LOGIN else reload()
+    }
+
+    fun go(p: Page) {
+        if (p == page) return
+        stack.add(page)
+        page = p
+    }
+
+    fun root(p: Page) {
+        stack.clear()
+        page = p
+    }
+
+    fun canBack(): Boolean = stack.isNotEmpty()
+
+    fun back() {
+        if (stack.isNotEmpty()) {
+            page = stack.removeAt(stack.lastIndex)
+        }
+    }
+
+    fun reload() {
+        val p = active ?: return
+        job?.cancel()
+        loading = true
+        error = null
+        job = scope.launch {
+            try {
+                catalog = Repo.load(p)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                catalog = null
+                error = e.message ?: e.toString()
+            }
+            loading = false
+        }
+    }
+
+    fun addPlaylist(p: Playlist) {
+        val l = playlists + p
+        playlists = l
+        store.savePlaylists(l)
+        setActive(p.id)
+        root(Page.HOME)
+    }
+
+    fun setActive(id: String) {
+        activeId = id
+        store.activeId = id
+        catalog = null
+        reload()
+    }
+
+    fun deletePlaylist(id: String) {
+        val l = playlists.filter { it.id != id }
+        playlists = l
+        store.savePlaylists(l)
+        if (activeId == id) {
+            catalog = null
+            if (l.isEmpty()) {
+                activeId = ""
+                store.activeId = ""
+                root(Page.LOGIN)
+            } else {
+                setActive(l[0].id)
+            }
+        }
+    }
+
+    fun setLang(l: String) {
+        lang = l
+        store.lang = l
+    }
+
+    fun setExt(e: String) {
+        ext = e
+        store.ext = e
+    }
+
+    fun toggleFav(item: Item) {
+        val s = if (item.id in favorites) favorites - item.id else favorites + item.id
+        favorites = s
+        store.saveFavorites(s)
+    }
+
+    fun clearFavs() {
+        favorites = emptySet()
+        store.saveFavorites(emptySet())
+    }
+
+    fun open(item: Item) {
+        if (item.kind == Kind.SERIES && !item.direct) {
+            detail = item
+            go(Page.DETAILS)
+        } else {
+            play = PlayTarget(item.name, item, item.playUrl(ext))
+            go(Page.PLAYER)
+        }
+    }
+
+    fun playEpisode(e: Episode) {
+        play = PlayTarget(e.title, null, e.url)
+        go(Page.PLAYER)
+    }
+}

@@ -48,7 +48,7 @@ private val EN = mapOf(
     "no_tracks" to "No tracks available",
     "channels_n" to "channels",
     "tv_hint" to "Select a channel to preview",
-    "current_pl" to "Current playlist"
+    "current_pl" to "Current playlist", "soon" to "Coming soon"
 )
 
 private val AR = mapOf(
@@ -82,7 +82,7 @@ private val AR = mapOf(
     "no_tracks" to "لا توجد مسارات",
     "channels_n" to "قناة",
     "tv_hint" to "اختر قناة للمعاينة",
-    "current_pl" to "القائمة الحالية"
+    "current_pl" to "القائمة الحالية", "soon" to "قريباً"
 )
 
 private val FR = mapOf(
@@ -116,6 +116,6 @@ private val FR = mapOf(
     "no_tracks" to "Aucune piste",
     "channels_n" to "chaînes",
     "tv_hint" to "Choisissez une chaîne",
-    "current_pl" to "Liste actuelle"
+    "current_pl" to "Liste actuelle", "soon" to "Bientôt"
 )
 

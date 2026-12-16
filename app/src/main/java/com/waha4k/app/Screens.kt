@@ -1,5 +1,6 @@
 package com.waha4k.app
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +23,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -97,32 +100,42 @@ fun WelcomeButton(icon: ImageVector, title: String, sub: String, primary: Boolea
 }
 
 @Composable
+fun Modifier.zone(onClick: () -> Unit): Modifier {
+    var focus by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(16.dp)
+    return this.border(if (focus) 3.dp else 0.dp, if (focus) Gold else Color.Transparent, shape)
+        .onFocusChanged { focus = it.isFocused }
+        .clip(shape)
+        .clickable { onClick() }
+}
+
+@Composable
 fun WelcomeScreen(st: AppState) {
-    Row(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color(0xFF0B2A6B), Bg)))) {
+    val ctx = LocalContext.current
+    val soon = T("soon")
+    BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
+        val iw = 1672f
+        val ih = 941f
+        val s = maxOf(maxWidth.value / iw, maxHeight.value / ih)
+        val ox = (maxWidth.value - iw * s) / 2f
+        val oy = (maxHeight.value - ih * s) / 2f
         Image(
-            painterResource(R.drawable.welcome_art), null,
-            Modifier.weight(1f).fillMaxHeight(), contentScale = ContentScale.Crop
+            painterResource(R.drawable.welcome_full), null,
+            Modifier.fillMaxSize(), contentScale = ContentScale.Crop
         )
-        Column(
-            Modifier.weight(1f).fillMaxHeight().systemBarsPadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 26.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-        ) {
-            Text(T("welcome_title"), color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(T("welcome_sub"), color = Muted, fontSize = 12.sp)
-            Spacer(Modifier.height(12.dp))
-            WelcomeButton(Icons.Default.Tv, "Xtream Codes API", T("xtream_sub"), true) {
-                st.loginMode = "xtream"; st.go(Page.LOGIN)
-            }
-            WelcomeButton(Icons.Default.Description, "M3U Playlist", T("m3u_sub"), false) {
-                st.loginMode = "m3u"; st.go(Page.LOGIN)
-            }
-            if (st.playlists.isNotEmpty()) {
-                WelcomeButton(Icons.Default.PlaylistPlay, T("playlists"), st.active?.name ?: "", false) { st.root(Page.HOME) }
-            }
-            Text(T("or"), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 4.dp))
-            WelcomeButton(Icons.Default.Settings, T("settings"), T("language"), false) { st.go(Page.SETTINGS) }
+        // invisible touch / remote zones over the buttons painted in the artwork
+        @Composable
+        fun Zone(y1: Float, y2: Float, onClick: () -> Unit) {
+            Box(
+                Modifier.offset(x = (ox + 992f * s).dp, y = (oy + y1 * s).dp)
+                    .size(width = (644f * s).dp, height = ((y2 - y1) * s).dp)
+                    .zone(onClick)
+            )
         }
+        Zone(275f, 408f) { st.loginMode = "xtream"; st.go(Page.LOGIN) }
+        Zone(427f, 540f) { st.loginMode = "m3u"; st.go(Page.LOGIN) }
+        Zone(557f, 668f) { Toast.makeText(ctx, soon, Toast.LENGTH_SHORT).show() }
+        Zone(752f, 860f) { st.go(Page.SETTINGS) }
     }
 }
 

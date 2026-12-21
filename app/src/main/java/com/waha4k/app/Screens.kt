@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
@@ -128,62 +129,25 @@ fun WelcomeScreen(st: AppState) {
         // invisible touch / remote zones over the buttons painted in the artwork.
         // absoluteOffset: the artwork is never mirrored, so the zones must not mirror in RTL either.
         @Composable
-        fun Zone(x1: Float, x2: Float, y1: Float, y2: Float, onClick: () -> Unit) {
+        fun Zone(tag: String, x1: Float, x2: Float, y1: Float, y2: Float, onClick: () -> Unit) {
             Box(
                 Modifier.absoluteOffset(x = (ox + x1 * s).dp, y = (oy + y1 * s).dp)
                     .size(width = ((x2 - x1) * s).dp, height = ((y2 - y1) * s).dp)
+                    .testTag(tag)
                     .zone(onClick)
             )
         }
-        val needPl = T("no_playlist")
-        fun openPage(p: Page) {
-            if (st.playlists.isEmpty()) {
-                Toast.makeText(ctx, needPl, Toast.LENGTH_SHORT).show()
-            } else {
-                st.root(p)
-            }
-        }
-        // right column: real, programmed entry buttons
-        @Composable
-        fun EntryBtn(icon: ImageVector, title: String, sub: String, primary: Boolean, y1: Float, onClick: () -> Unit) {
-            val shape = RoundedCornerShape(18.dp)
-            val base = if (primary) Color(0xFF1E88FF) else Panel
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(
-                    Modifier.absoluteOffset(x = (ox + 992f * s).dp, y = (oy + y1 * s).dp)
-                        .size(width = (644f * s).dp, height = (120f * s).dp)
-                        .tv(onClick, base, shape)
-                        .border(1.dp, Color(0x5521B8FF), shape)
-                        .padding(horizontal = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(icon, null, tint = White, modifier = Modifier.size(40.dp))
-                    Spacer(Modifier.width(16.dp))
-                    Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0x66FFFFFF)))
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(title, color = White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(sub, color = if (primary) Color(0xFFD6ECFF) else Muted, fontSize = 13.sp)
-                    }
-                    Icon(Icons.Default.ChevronRight, null, tint = White)
-                }
-            }
-        }
-        EntryBtn(Icons.Default.Tv, "Xtream Codes API", "Server : Port : Username : Password", true, 275f) {
-            st.loginMode = "xtream"; st.go(Page.LOGIN)
-        }
-        EntryBtn(Icons.Default.Description, "M3U Playlist", "Add your M3U URL", false, 427f) {
-            st.loginMode = "m3u"; st.go(Page.LOGIN)
-        }
-        EntryBtn(Icons.Default.QrCode2, "QR Remote", soon, false, 579f) {
-            Toast.makeText(ctx, soon, Toast.LENGTH_SHORT).show()
-        }
+        fun openPage(p: Page) { st.root(p) }
+        // painted buttons on the right -> invisible, tagged touch zones
+        Zone("z_xtream", 992f, 1636f, 275f, 408f) { st.loginMode = "xtream"; st.go(Page.LOGIN) }
+        Zone("z_m3u", 992f, 1636f, 427f, 540f) { st.loginMode = "m3u"; st.go(Page.LOGIN) }
+        Zone("z_qr", 992f, 1636f, 557f, 668f) { Toast.makeText(ctx, soon, Toast.LENGTH_SHORT).show() }
         // bottom row (horizontal icons) -> content screens
-        Zone(58f, 195f, 762f, 882f) { openPage(Page.LIVE) }
-        Zone(218f, 355f, 762f, 882f) { openPage(Page.MOVIES) }
-        Zone(378f, 515f, 762f, 882f) { openPage(Page.SERIES) }
-        Zone(538f, 675f, 762f, 882f) { openPage(Page.FAVORITES) }
-        Zone(708f, 890f, 762f, 882f) { openPage(Page.HOME) }
+        Zone("z_live", 58f, 195f, 762f, 882f) { openPage(Page.LIVE) }
+        Zone("z_movies", 218f, 355f, 762f, 882f) { openPage(Page.MOVIES) }
+        Zone("z_series", 378f, 515f, 762f, 882f) { openPage(Page.SERIES) }
+        Zone("z_fav", 538f, 675f, 762f, 882f) { openPage(Page.FAVORITES) }
+        Zone("z_home", 708f, 890f, 762f, 882f) { openPage(Page.HOME) }
     }
 }
 

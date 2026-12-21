@@ -26,6 +26,13 @@ jobs:
       - name: Accept Android licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
+      - name: UI tests (Robolectric)
+        id: uitest
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          gradle --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee test.log
+
       - name: Build APK
         id: build
         run: |
@@ -62,6 +69,9 @@ jobs:
         run: |
           mkdir -p /tmp/logs
           cp build.log /tmp/logs/build.log 2>/dev/null || echo "no build log" > /tmp/logs/build.log
+          cp test.log /tmp/logs/test.log 2>/dev/null || true
+          cp app/build/shots/*.png /tmp/logs/ 2>/dev/null || true
+          { echo "uitests: ${{ steps.uitest.outcome }}"; grep -h -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null; grep -h -B1 -A6 "<failure" app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -60; } > /tmp/logs/tests.txt
           { echo "result: ${{ steps.build.outcome }}"; echo "commit: $GITHUB_SHA"; echo "branch: $GITHUB_REF_NAME"; echo "run: $GITHUB_RUN_ID"; } > /tmp/logs/summary.txt
           grep -E "^e: |error:|FAILED|What went wrong|Execution failed" /tmp/logs/build.log | head -60 > /tmp/logs/errors.txt || true
           git config user.name "github-actions[bot]"

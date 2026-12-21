@@ -424,7 +424,7 @@ fun LoginScreen(st: AppState) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(40.dp).tv({ st.back() }, Panel2, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = White)
+                    Icon(Icons.Default.ArrowBack, null, tint = White)
                 }
                 Text(T("add_playlist"), color = White, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
                 FilterChip(selected = mode == "xtream", onClick = { mode = "xtream" }, label = { Text("Xtream") })

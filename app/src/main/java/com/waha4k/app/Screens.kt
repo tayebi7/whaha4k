@@ -121,10 +121,10 @@ fun WelcomeScreen(st: AppState) {
         val ih = 941f
         val s = maxOf(maxWidth.value / iw, maxHeight.value / ih)
         val ox = (maxWidth.value - iw * s) / 2f
-        val oy = (maxHeight.value - ih * s) / 2f
+        val oy = maxHeight.value - ih * s   // bottom-aligned so the bottom icon row is never cropped
         Image(
             painterResource(R.drawable.welcome_full), null,
-            Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+            Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.BottomCenter
         )
         // invisible touch / remote zones over the buttons painted in the artwork.
         // absoluteOffset: the artwork is never mirrored, so the zones must not mirror in RTL either.

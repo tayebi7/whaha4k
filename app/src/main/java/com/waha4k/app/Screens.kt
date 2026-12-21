@@ -116,6 +116,9 @@ fun Modifier.zone(onClick: () -> Unit): Modifier {
 fun WelcomeScreen(st: AppState) {
     val ctx = LocalContext.current
     val soon = T("soon")
+    // The artwork is a fixed picture: lay it out left-to-right even when the app language is RTL,
+    // otherwise children anchor to the right edge and every touch zone lands off-screen.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
         val iw = 1672f
         val ih = 941f
@@ -148,6 +151,7 @@ fun WelcomeScreen(st: AppState) {
         Zone("z_series", 378f, 515f, 762f, 882f) { openPage(Page.SERIES) }
         Zone("z_fav", 538f, 675f, 762f, 882f) { openPage(Page.FAVORITES) }
         Zone("z_home", 708f, 890f, 762f, 882f) { openPage(Page.HOME) }
+    }
     }
 }
 

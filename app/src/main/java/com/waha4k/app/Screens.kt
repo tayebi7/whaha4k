@@ -123,19 +123,35 @@ fun WelcomeScreen(st: AppState) {
             painterResource(R.drawable.welcome_full), null,
             Modifier.fillMaxSize(), contentScale = ContentScale.Crop
         )
-        // invisible touch / remote zones over the buttons painted in the artwork
+        // invisible touch / remote zones over the buttons painted in the artwork.
+        // absoluteOffset: the artwork is never mirrored, so the zones must not mirror in RTL either.
         @Composable
-        fun Zone(y1: Float, y2: Float, onClick: () -> Unit) {
+        fun Zone(x1: Float, x2: Float, y1: Float, y2: Float, onClick: () -> Unit) {
             Box(
-                Modifier.offset(x = (ox + 992f * s).dp, y = (oy + y1 * s).dp)
-                    .size(width = (644f * s).dp, height = ((y2 - y1) * s).dp)
+                Modifier.absoluteOffset(x = (ox + x1 * s).dp, y = (oy + y1 * s).dp)
+                    .size(width = ((x2 - x1) * s).dp, height = ((y2 - y1) * s).dp)
                     .zone(onClick)
             )
         }
-        Zone(275f, 408f) { st.loginMode = "xtream"; st.go(Page.LOGIN) }
-        Zone(427f, 540f) { st.loginMode = "m3u"; st.go(Page.LOGIN) }
-        Zone(557f, 668f) { Toast.makeText(ctx, soon, Toast.LENGTH_SHORT).show() }
-        Zone(752f, 860f) { st.go(Page.SETTINGS) }
+        val needPl = T("no_playlist")
+        fun openPage(p: Page) {
+            if (st.playlists.isEmpty()) {
+                Toast.makeText(ctx, needPl, Toast.LENGTH_SHORT).show()
+            } else {
+                st.root(p)
+            }
+        }
+        // right column (vertical buttons)
+        Zone(992f, 1636f, 275f, 408f) { st.loginMode = "xtream"; st.go(Page.LOGIN) }
+        Zone(992f, 1636f, 427f, 540f) { st.loginMode = "m3u"; st.go(Page.LOGIN) }
+        Zone(992f, 1636f, 557f, 668f) { Toast.makeText(ctx, soon, Toast.LENGTH_SHORT).show() }
+        Zone(992f, 1636f, 752f, 860f) { st.go(Page.SETTINGS) }
+        // bottom row (horizontal icons) -> content screens
+        Zone(58f, 195f, 762f, 882f) { openPage(Page.LIVE) }
+        Zone(218f, 355f, 762f, 882f) { openPage(Page.MOVIES) }
+        Zone(378f, 515f, 762f, 882f) { openPage(Page.SERIES) }
+        Zone(538f, 675f, 762f, 882f) { openPage(Page.FAVORITES) }
+        Zone(708f, 890f, 762f, 882f) { openPage(Page.HOME) }
     }
 }
 

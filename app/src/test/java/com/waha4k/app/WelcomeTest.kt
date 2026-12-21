@@ -6,6 +6,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,4 +68,16 @@ class WelcomeTest {
     @Test fun series() = bottom("z_series")
     @Test fun favorites() = bottom("z_fav")
     @Test fun home() = bottom("z_home")
+
+    // Taps at the pixel positions of the PAINTED buttons (taken from the screenshot, density 2.0),
+    // not at the zone nodes, to prove the zones really sit on top of the artwork.
+    private fun tapPx(x: Float, y: Float) {
+        rule.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(x, y)) }
+        rule.waitForIdle()
+    }
+
+    @Test fun painted_xtream_px() { start(); tapPx(1400f, 183f); rule.onNodeWithText("اسم المستخدم").assertExists() }
+    @Test fun painted_m3u_px() { start(); tapPx(1400f, 334f); rule.onNodeWithText("رابط M3U", substring = true).assertExists() }
+    @Test fun painted_live_px() { start(); tapPx(135f, 695f); rule.onNodeWithTag("z_xtream").assertDoesNotExist() }
+    @Test fun painted_4k_px() { start(); tapPx(850f, 695f); rule.onNodeWithTag("z_xtream").assertDoesNotExist() }
 }

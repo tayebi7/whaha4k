@@ -399,51 +399,73 @@ fun LoginScreen(st: AppState) {
     var pass by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     val fillAll = T("fill_all")
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(
-            Modifier.weight(0.8f).fillMaxHeight().background(Panel, RoundedCornerShape(18.dp)).padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-        ) {
-            Image(painterResource(R.drawable.welcome_art), null, Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val next = androidx.compose.foundation.text.KeyboardActions(onNext = { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next) })
+    fun submit() {
+        val ok = url.isNotBlank() && (mode == "m3u" || (user.isNotBlank() && pass.isNotBlank()))
+        if (!ok) {
+            msg = fillAll
+        } else {
+            focus.clearFocus()
+            val id = java.util.UUID.randomUUID().toString().take(8)
+            val nm = if (name.isBlank()) "Waha " + (st.playlists.size + 1) else name.trim()
+            st.addPlaylist(Playlist(id, nm, mode, url.trim(), user.trim(), pass.trim()))
         }
+    }
+    // IBO-Player style: one compact, centred, scrollable card. Two fields per row so it still fits above the
+    // keyboard on a landscape phone; imePadding + scroll keep the focused field visible.
+    Column(
+        Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
         Column(
-            Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.widthIn(max = 720.dp).fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = mode == "xtream", onClick = { mode = "xtream" }, label = { Text(T("xtream")) })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(40.dp).tv({ st.back() }, Panel2, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = White)
+                }
+                Text(T("add_playlist"), color = White, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.weight(1f))
+                FilterChip(selected = mode == "xtream", onClick = { mode = "xtream" }, label = { Text("Xtream") })
                 FilterChip(selected = mode == "m3u", onClick = { mode = "m3u" }, label = { Text("M3U") })
             }
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(T("playlist_name")) })
-            OutlinedTextField(
-                url, { url = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text(if (mode == "m3u") T("m3u_link") else T("server_url")) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    name, { name = it }, Modifier.weight(0.4f), singleLine = true, label = { Text(T("playlist_name")) },
+                    keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next), keyboardActions = next
+                )
+                OutlinedTextField(
+                    url, { url = it }, Modifier.weight(0.6f), singleLine = true,
+                    label = { Text(if (mode == "m3u") T("m3u_link") else T("server_url")) },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = if (mode == "m3u") androidx.compose.ui.text.input.ImeAction.Done else androidx.compose.ui.text.input.ImeAction.Next
+                    ),
+                    keyboardActions = if (mode == "m3u") androidx.compose.foundation.text.KeyboardActions(onDone = { submit() }) else next
+                )
+            }
             if (mode == "xtream") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(user, { user = it }, Modifier.weight(1f), singleLine = true, label = { Text(T("username")) })
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        user, { user = it }, Modifier.weight(1f), singleLine = true, label = { Text(T("username")) },
+                        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next), keyboardActions = next
+                    )
                     OutlinedTextField(
                         pass, { pass = it }, Modifier.weight(1f), singleLine = true, label = { Text(T("password")) },
-                        visualTransformation = PasswordVisualTransformation()
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { submit() })
                     )
                 }
             }
             if (msg.isNotEmpty()) Text(msg, color = Color(0xFFFF6B6B), fontSize = 12.sp)
             Button(
-                onClick = {
-                    val ok = url.isNotBlank() && (mode == "m3u" || (user.isNotBlank() && pass.isNotBlank()))
-                    if (!ok) {
-                        msg = fillAll
-                    } else {
-                        val id = java.util.UUID.randomUUID().toString().take(8)
-                        val nm = if (name.isBlank()) "Waha " + (st.playlists.size + 1) else name.trim()
-                        st.addPlaylist(Playlist(id, nm, mode, url.trim(), user.trim(), pass.trim()))
-                    }
-                },
+                onClick = { submit() },
                 colors = ButtonDefaults.buttonColors(containerColor = Gold),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) { Text(T("save"), color = Bg, fontWeight = FontWeight.Bold) }
         }
+        Spacer(Modifier.height(8.dp))
     }
 }

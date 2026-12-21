@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -80,4 +81,23 @@ class WelcomeTest {
     @Test fun painted_m3u_px() { start(); tapPx(1400f, 334f); rule.onNodeWithText("رابط M3U", substring = true).assertExists() }
     @Test fun painted_live_px() { start(); tapPx(135f, 695f); rule.onNodeWithTag("z_xtream").assertDoesNotExist() }
     @Test fun painted_4k_px() { start(); tapPx(850f, 695f); rule.onNodeWithTag("z_xtream").assertDoesNotExist() }
+
+    @Test fun add_m3u_playlist_flow() {
+        start()
+        rule.onNodeWithTag("z_m3u").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("رابط M3U", substring = true).performTextInput("http://example.invalid/list.m3u")
+        shot("05_m3u_filled")
+        rule.onNodeWithText("حفظ واتصال").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("رابط M3U", substring = true).assertDoesNotExist()
+        shot("06_after_save")
+    }
+
+    @Test fun add_xtream_fields_visible() {
+        start()
+        rule.onNodeWithTag("z_xtream").performClick()
+        rule.waitForIdle()
+        for (t in listOf("اسم القائمة", "اسم المستخدم", "كلمة المرور", "حفظ واتصال")) rule.onNodeWithText(t, substring = true).assertExists()
+    }
 }

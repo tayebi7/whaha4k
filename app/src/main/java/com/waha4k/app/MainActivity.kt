@@ -50,9 +50,8 @@ fun WahaApp() {
         } else if (st.page == Page.WELCOME) {
             Box(Modifier.fillMaxSize().background(Bg)) { WelcomeScreen(st) }
         } else if (st.page == Page.LOGIN) {
-            Column(Modifier.fillMaxSize().background(bgBrush).systemBarsPadding().padding(12.dp)) {
-                Header(st)
-                Box(Modifier.weight(1f).fillMaxWidth()) { LoginScreen(st) }
+            Box(Modifier.fillMaxSize().background(bgBrush).systemBarsPadding().padding(12.dp)) {
+                LoginScreen(st)
             }
         } else {
             val showHeader = st.page !in listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES)

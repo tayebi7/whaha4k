@@ -1,0 +1,4 @@
+result: success
+commit: 61d52418ee808fbbc786f1abc9eaacea98a61678
+branch: kotlin-template
+run: 51168212348

@@ -17,6 +17,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.ui.unit.dp
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -122,4 +127,29 @@ class WelcomeTest {
         rule.onNodeWithTag("t_live").assertDoesNotExist()
         shot("09_live_empty")
     }
+
+    private fun fakeCatalog(): Catalog {
+        val live = (1..30).map { Item("l$it", "beIN SPORTS HD $it", "", if (it % 3 == 0) "Sports" else "Arabic", Kind.LIVE, "http://x.invalid/$it") }
+        val mov = (1..24).map { Item("m$it", "Movie number $it", "", if (it % 2 == 0) "Action" else "Drama", Kind.MOVIE, "http://x.invalid/m$it") }
+        val ser = (1..12).map { Item("s$it", "Series $it", "", "Arabic Series", Kind.SERIES, "http://x.invalid/s$it") }
+        return Catalog(live, mov, ser)
+    }
+
+    private fun screen(name: String, content: @androidx.compose.runtime.Composable (AppState, Catalog) -> Unit) {
+        rule.setContent {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val st = androidx.compose.runtime.remember { AppState(ctx.applicationContext, scope) }
+            androidx.compose.runtime.CompositionLocalProvider(LocalLang provides "العربية") {
+                androidx.compose.foundation.layout.Box(
+                    androidx.compose.ui.Modifier.fillMaxSize().background(FennecBg).systemBarsPadding().padding(8.dp)
+                ) { content(st, fakeCatalog()) }
+            }
+        }
+        rule.waitForIdle()
+        shot(name)
+    }
+
+    @Test fun live_screen_layout() = screen("10_live") { st, c -> LiveFennec(st, c) }
+    @Test fun movies_screen_layout() = screen("11_movies") { st, c -> MediaFennec(st, c, Kind.MOVIE) }
 }

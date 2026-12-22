@@ -50,32 +50,28 @@ fun WahaApp() {
         } else if (st.page == Page.WELCOME) {
             Box(Modifier.fillMaxSize().background(Bg)) { WelcomeScreen(st) }
         } else if (st.page == Page.LOGIN) {
-            Box(Modifier.fillMaxSize().background(bgBrush).systemBarsPadding().padding(12.dp)) {
-                LoginScreen(st)
+            Box(Modifier.fillMaxSize().background(IboBg).systemBarsPadding().padding(12.dp)) {
+                AddPlaylistScreen(st)
             }
         } else {
-            val showHeader = st.page !in listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES)
-            Row(Modifier.fillMaxSize().background(bgBrush).systemBarsPadding().padding(10.dp)) {
-                SideNav(st) { (ctx as? Activity)?.finish() }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    if (showHeader) Header(st)
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        when (st.page) {
-                            Page.HOME -> NeedCatalog(st) { HomeScreen(st, it) }
-                            Page.LIVE -> NeedCatalog(st) { LiveScreen(st, it) }
-                            Page.MOVIES -> NeedCatalog(st) { PosterScreen(st, it, Kind.MOVIE) }
-                            Page.SERIES -> NeedCatalog(st) { PosterScreen(st, it, Kind.SERIES) }
-                            Page.FAVORITES -> FavoritesScreen(st)
-                            Page.SEARCH -> SearchScreen(st)
-                            Page.SETTINGS -> SettingsScreen(st)
-                            Page.EPG -> EpgScreen(st)
-                            Page.DETAILS -> DetailsScreen(st)
-                            Page.LANGUAGE -> LanguageScreen(st)
-                            Page.PLAYLISTS -> PlaylistsScreen(st)
-                            Page.ACCOUNT -> AccountScreen(st)
-                            else -> {}
-                        }
+            val own = st.page in listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES)
+            Column(Modifier.fillMaxSize().background(FennecBg).systemBarsPadding().padding(8.dp)) {
+                if (!own) Header(st)
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (st.page) {
+                        Page.HOME -> HomeTiles(st) { (ctx as? Activity)?.finish() }
+                        Page.LIVE -> NeedCatalog(st) { LiveFennec(st, it) }
+                        Page.MOVIES -> NeedCatalog(st) { MediaFennec(st, it, Kind.MOVIE) }
+                        Page.SERIES -> NeedCatalog(st) { MediaFennec(st, it, Kind.SERIES) }
+                        Page.FAVORITES -> FavoritesScreen(st)
+                        Page.SEARCH -> SearchScreen(st)
+                        Page.SETTINGS -> SettingsScreen(st)
+                        Page.EPG -> EpgScreen(st)
+                        Page.DETAILS -> DetailsScreen(st)
+                        Page.LANGUAGE -> LanguageScreen(st)
+                        Page.PLAYLISTS -> PlaylistsScreen(st)
+                        Page.ACCOUNT -> AccountScreen(st)
+                        else -> {}
                     }
                 }
             }

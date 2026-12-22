@@ -44,7 +44,7 @@ class WelcomeTest {
         start()
         rule.onNodeWithTag("z_xtream").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("اسم المستخدم").assertExists()
+        rule.onNodeWithTag("f_user").assertExists()
         shot("02_xtream_login")
     }
 
@@ -52,7 +52,7 @@ class WelcomeTest {
         start()
         rule.onNodeWithTag("z_m3u").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("رابط M3U", substring = true).assertExists()
+        rule.onNodeWithTag("f_url").assertExists()
         shot("03_m3u_login")
     }
 
@@ -77,8 +77,8 @@ class WelcomeTest {
         rule.waitForIdle()
     }
 
-    @Test fun painted_xtream_px() { start(); tapPx(1400f, 183f); rule.onNodeWithText("اسم المستخدم").assertExists() }
-    @Test fun painted_m3u_px() { start(); tapPx(1400f, 334f); rule.onNodeWithText("رابط M3U", substring = true).assertExists() }
+    @Test fun painted_xtream_px() { start(); tapPx(1400f, 183f); rule.onNodeWithTag("f_user").assertExists() }
+    @Test fun painted_m3u_px() { start(); tapPx(1400f, 334f); rule.onNodeWithTag("f_url").assertExists() }
     @Test fun painted_live_px() { start(); tapPx(135f, 695f); rule.onNodeWithTag("z_xtream").assertDoesNotExist() }
     @Test fun painted_4k_px() { start(); tapPx(850f, 695f); rule.onNodeWithTag("z_xtream").assertDoesNotExist() }
 
@@ -86,11 +86,11 @@ class WelcomeTest {
         start()
         rule.onNodeWithTag("z_m3u").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("رابط M3U", substring = true).performTextInput("http://example.invalid/list.m3u")
+        rule.onNodeWithTag("f_url").performTextInput("http://example.invalid/list.m3u")
         shot("05_m3u_filled")
-        rule.onNodeWithText("حفظ واتصال").performClick()
+        rule.onNodeWithTag("btn_add").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("رابط M3U", substring = true).assertDoesNotExist()
+        rule.onNodeWithTag("f_url").assertDoesNotExist()
         shot("06_after_save")
     }
 
@@ -98,6 +98,28 @@ class WelcomeTest {
         start()
         rule.onNodeWithTag("z_xtream").performClick()
         rule.waitForIdle()
-        for (t in listOf("اسم القائمة", "اسم المستخدم", "كلمة المرور", "حفظ واتصال")) rule.onNodeWithText(t, substring = true).assertExists()
+        for (t in listOf("f_name", "f_url", "f_user", "f_pass", "btn_add")) rule.onNodeWithTag(t).assertExists()
+    }
+
+    @Test fun home_tiles_present_and_navigate() {
+        start()
+        rule.onNodeWithTag("z_home").performClick()
+        rule.waitForIdle()
+        for (t in listOf("t_live", "t_movies", "t_series", "t_account", "t_playlists", "t_settings", "t_reload", "t_exit")) rule.onNodeWithTag(t).assertExists()
+        shot("07_home_tiles")
+        rule.onNodeWithTag("t_settings").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("t_settings").assertDoesNotExist()
+        shot("08_settings")
+    }
+
+    @Test fun home_live_opens() {
+        start()
+        rule.onNodeWithTag("z_home").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("t_live").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("t_live").assertDoesNotExist()
+        shot("09_live_empty")
     }
 }

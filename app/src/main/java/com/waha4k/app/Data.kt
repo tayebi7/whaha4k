@@ -342,6 +342,9 @@ object Repo {
 class Store(ctx: Context) {
     private val sp = ctx.getSharedPreferences("waha4k", Context.MODE_PRIVATE)
 
+    fun pref(k: String, d: String): String = sp.getString("pref_" + k, d) ?: d
+    fun setPref(k: String, v: String) { sp.edit().putString("pref_" + k, v).apply() }
+
     var lang: String
         get() = sp.getString("lang", "العربية") ?: "العربية"
         set(v) { sp.edit().putString("lang", v).apply() }

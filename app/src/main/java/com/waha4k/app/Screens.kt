@@ -145,6 +145,16 @@ fun WelcomeScreen(st: AppState) {
         Zone("z_xtream", 992f, 1636f, 275f, 408f) { st.loginMode = "xtream"; st.go(Page.LOGIN) }
         Zone("z_m3u", 992f, 1636f, 427f, 540f) { st.loginMode = "m3u"; st.go(Page.LOGIN) }
         Zone("z_qr", 992f, 1636f, 557f, 668f) { Toast.makeText(ctx, soon, Toast.LENGTH_SHORT).show() }
+        // demo entry (mock catalog so every screen can be tried without a playlist)
+        Box(
+            Modifier.absoluteOffset(x = (ox + 992f * s).dp, y = (oy + 770f * s).dp)
+                .size(width = (644f * s).dp, height = (80f * s).dp)
+                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(14.dp))
+                .testTag("z_demo").zone { st.startDemo() },
+            contentAlignment = Alignment.Center
+        ) {
+            Text("DEMO  •  تجربة التطبيق بقنوات تجريبية", color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        }
         // bottom row (horizontal icons) -> content screens
         Zone("z_live", 58f, 195f, 762f, 882f) { openPage(Page.LIVE) }
         Zone("z_movies", 218f, 355f, 762f, 882f) { openPage(Page.MOVIES) }

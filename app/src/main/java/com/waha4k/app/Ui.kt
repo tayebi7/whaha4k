@@ -1,5 +1,6 @@
 package com.waha4k.app
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,11 +40,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val Bg = Color(0xFF071426)
-val Panel = Color(0xFF10243D)
+val Bg = Color(0xFF050B18)
+val Panel = Color(0xFF0C1B33)
 val Panel2 = Color(0xFF17466C)
-val Accent = Color(0xFF21B8FF)
-val Gold = Color(0xFFFFC44D)
+val Accent = Color(0xFF1EA7FF)
+val Gold = Color(0xFFF5B82E)
 val Muted = Color(0xFF9EB2C9)
 val White = Color(0xFFF5F8FC)
 
@@ -253,11 +254,12 @@ fun SearchScreen(st: AppState) {
 fun EpgScreen(st: AppState) {
     val item = st.epgItem
     val p = st.active
-    if (item == null || p == null) {
+    if (item == null) {
         return
     }
     val state by produceState<List<Prog>?>(null, item.id) {
-        value = try { Repo.epg(p, item.epgId) } catch (e: Exception) { emptyList() }
+        value = if (p == null) (st.epgCache[item.id] ?: emptyList())
+        else try { Repo.epg(p, item.epgId) } catch (e: Exception) { emptyList() }
     }
     Column(Modifier.fillMaxSize().padding(2.dp)) {
         SectionTitle(T("epg"))
@@ -302,18 +304,50 @@ fun SettingsRow(title: String, value: String, icon: ImageVector, onClick: () -> 
 
 @Composable
 fun SettingsScreen(st: AppState) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun cycle(key: String, def: String, opts: List<String>) {
+        val cur = st.pref(key, def)
+        st.setPref(key, opts[(opts.indexOf(cur) + 1).mod(opts.size)])
+    }
+    val onOff = { v: String -> if (v == "1") L2("On", "مفعّل", "Activé") else L2("Off", "متوقف", "Désactivé") }
+    val soon = T("soon")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(2.dp)) {
         SectionTitle(T("settings"))
+        SettingsRow(L2("Default player", "المشغّل الافتراضي", "Lecteur par défaut"), "ExoPlayer (VLC / IJK: " + soon + ")", Icons.Default.PlayCircle) {
+            Toast.makeText(ctx, "ExoPlayer", Toast.LENGTH_SHORT).show()
+        }
         SettingsRow(T("language"), st.lang, Icons.Default.Language) { st.go(Page.LANGUAGE) }
+        SettingsRow(L2("Default quality", "الجودة الافتراضية", "Qualité par défaut"),
+            when (st.pref("quality", "auto")) { "4k" -> "4K UHD"; "1080p" -> "1080p"; "720p" -> "720p"; else -> "Auto" }, Icons.Default.HighQuality) {
+            cycle("quality", "auto", listOf("auto", "4k", "1080p", "720p"))
+        }
         SettingsRow(T("stream_format"), st.ext.uppercase(), Icons.Default.PlayCircle) {
             st.changeExt(if (st.ext == "m3u8") "ts" else "m3u8")
         }
+        SettingsRow(L2("Auto EPG update", "تحديث الدليل تلقائياً", "Mise à jour EPG auto"), onOff(st.pref("auto_epg", "1")), Icons.Default.Schedule) {
+            cycle("auto_epg", "1", listOf("1", "0"))
+        }
+        SettingsRow(L2("Buffer size", "حجم التخزين المؤقت", "Taille du tampon"),
+            when (st.pref("buffer", "normal")) { "small" -> L2("Small", "صغير", "Petit"); "large" -> L2("Large", "كبير", "Grand"); else -> L2("Normal", "عادي", "Normal") }, Icons.Default.Memory) {
+            cycle("buffer", "normal", listOf("small", "normal", "large"))
+        }
+        SettingsRow(L2("Hardware acceleration", "تسريع العتاد", "Accélération matérielle"), L2("Automatic (ExoPlayer)", "تلقائي (ExoPlayer)", "Automatique (ExoPlayer)"), Icons.Default.Speed) {}
+        SettingsRow(L2("Update playlist on startup", "تحديث القائمة عند التشغيل", "Mettre à jour au démarrage"), L2("Always on", "دائماً", "Toujours"), Icons.Default.Refresh) {}
+        SettingsRow(L2("Parental control", "الرقابة الأبوية", "Contrôle parental"), soon, Icons.Default.Lock) {}
+        SettingsRow(L2("Software update", "تحديث التطبيق", "Mise à jour"), soon, Icons.Default.SystemUpdate) {}
         SettingsRow(T("playlists"), st.active?.name ?: "", Icons.Default.PlaylistPlay) { st.go(Page.PLAYLISTS) }
         SettingsRow(T("account"), "", Icons.Default.AccountCircle) { st.go(Page.ACCOUNT) }
         SettingsRow(T("reload"), "", Icons.Default.Refresh) { st.reload(); st.root(Page.HOME) }
         SettingsRow(T("clear_favs"), "", Icons.Default.Delete) { st.clearFavs() }
-        SettingsRow(T("about"), "Waha 4K  " + T("version") + " 1.0.0", Icons.Default.Info) {}
+        SettingsRow(T("about"), "WHAHA 4K  " + T("version") + " 1.0.0", Icons.Default.Info) {}
     }
+}
+
+@Composable
+fun L2(en: String, ar: String, fr: String): String = when (LocalLang.current) {
+    "العربية" -> ar
+    "Français" -> fr
+    else -> en
 }
 
 @Composable

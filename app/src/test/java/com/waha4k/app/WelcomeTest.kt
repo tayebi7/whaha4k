@@ -152,4 +152,30 @@ class WelcomeTest {
 
     @Test fun live_screen_layout() = screen("10_live") { st, c -> LiveFennec(st, c) }
     @Test fun movies_screen_layout() = screen("11_movies") { st, c -> MediaFennec(st, c, Kind.MOVIE) }
+
+    private fun demo() { start(); rule.onNodeWithTag("z_demo").performClick(); rule.waitForIdle(); rule.onNodeWithTag("t_live").assertExists() }
+
+    @Test fun demo_home() { demo(); shot("20_demo_home") }
+    @Test fun demo_live() {
+        demo()
+        rule.onNodeWithTag("t_live").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("beIN SPORTS 2 HD").performClick(); rule.waitForIdle()
+        shot("21_demo_live")
+    }
+    @Test fun demo_movies() {
+        demo()
+        rule.onNodeWithTag("t_movies").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("hero_play").assertExists()
+        shot("22_demo_movies")
+    }
+    @Test fun demo_series() {
+        demo()
+        rule.onNodeWithTag("t_series").performClick(); rule.waitForIdle()
+        shot("23_demo_series")
+    }
+    @Test fun demo_settings() {
+        demo()
+        rule.onNodeWithTag("t_settings").performClick(); rule.waitForIdle()
+        shot("24_demo_settings")
+    }
 }

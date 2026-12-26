@@ -35,6 +35,21 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     var epgItem by mutableStateOf<Item?>(null)
     var query by mutableStateOf("")
     var loginMode by mutableStateOf("xtream")
+    var demo by mutableStateOf(false)
+    val prefs = mutableStateMapOf<String, String>()
+    fun pref(k: String, d: String): String = prefs[k] ?: store.pref(k, d)
+    fun setPref(k: String, v: String) { prefs[k] = v; store.setPref(k, v) }
+
+    fun startDemo() {
+        demo = true
+        error = null
+        loading = false
+        val c = Demo.catalog()
+        catalog = c
+        epgCache.clear()
+        epgCache.putAll(Demo.epg(c))
+        root(Page.HOME)
+    }
     val epgCache = mutableStateMapOf<String, List<Prog>>()
     private val epgSem = Semaphore(4)
 
@@ -135,6 +150,7 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     }
 
     fun open(item: Item) {
+        if (demo) { playItem(item); return }
         if (item.kind == Kind.LIVE || (item.kind == Kind.SERIES && item.direct)) {
             playItem(item)
         } else {
@@ -150,6 +166,7 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
 
     suspend fun loadEpg(item: Item) {
         val p = active ?: return
+        if (pref("auto_epg", "1") == "0") return
         if (p.type != "xtream" || item.epgId.isEmpty() || epgCache.containsKey(item.id)) return
         try {
             val r = epgSem.withPermit { Repo.epg(p, item.epgId, 4) }

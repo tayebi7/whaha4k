@@ -55,7 +55,7 @@ fun WahaApp() {
             }
         } else {
             val own = st.page in listOf(Page.HOME, Page.LIVE, Page.MOVIES, Page.SERIES)
-            Column(Modifier.fillMaxSize().background(FennecBg).systemBarsPadding().padding(8.dp)) {
+            Column(Modifier.fillMaxSize().background(if (st.page == Page.HOME) HomeBg else FennecBg).systemBarsPadding().padding(8.dp)) {
                 if (!own) Header(st)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (st.page) {

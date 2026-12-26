@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -23,9 +24,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
@@ -40,52 +45,63 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 // ---------------------------------------------------------------------------------------------
-// Fennec-style template: tile home, three-panel Live TV, poster grids, IBO-style "Add playlist".
+// WHAHA4K template: tile home, 3-column Live TV + EPG, VOD hero + posters, IBO-style add playlist.
+// Palette: navy #050B18 / #0C1B33, cyan #1EA7FF, gold #F5B82E.
 // ---------------------------------------------------------------------------------------------
 
-val FennecBg: Brush = Brush.verticalGradient(listOf(Color(0xFF061427), Color(0xFF0A2447), Color(0xFF0B2B55)))
-private val TileBlue = Brush.verticalGradient(listOf(Color(0xFF2A8CF0), Color(0xFF1456C0)))
-private val TileTeal = Brush.verticalGradient(listOf(Color(0xFF1DAFB0), Color(0xFF0C6F82)))
-private val RowBlue = Color(0xFF1E6FE0)
-private val Line = Color(0x33FFFFFF)
+val FennecBg: Brush = Brush.verticalGradient(listOf(Color(0xFF050B18), Color(0xFF081A33), Color(0xFF0C2547)))
+val HomeBg: Brush = Brush.linearGradient(listOf(Color(0xFF241047), Color(0xFF050B18), Color(0xFF0A2A44)))
+private val Glass = Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x12FFFFFF)))
+private val PanelBg = Color(0x99081528)
+private val Edge = Color(0x33FFFFFF)
+private val Red = Color(0xFFE53935)
 
 @Composable
-fun L(en: String, ar: String, fr: String): String = when (LocalLang.current) {
-    "العربية" -> ar
-    "Français" -> fr
-    else -> en
-}
+fun L(en: String, ar: String, fr: String): String = L2(en, ar, fr)
+
+private fun second(lang: String, en: String, ar: String): String = if (lang == "العربية") en else ar
 
 // ----------------------------------- HOME TILES -----------------------------------------------
 
 @Composable
-private fun Tile(label: String, icon: ImageVector, brush: Brush, big: Boolean, modifier: Modifier, tag: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+private fun Tile(en: String, ar: String, icon: ImageVector, big: Boolean, glow: Boolean, modifier: Modifier, tag: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val lang = LocalLang.current
+    val primary = L2(en, ar, en)
     Column(
-        modifier.testTag(tag).tv(onClick, Color.Transparent, shape).background(brush, shape),
+        modifier.testTag(tag)
+            .then(if (glow) Modifier.shadow(14.dp, shape, ambientColor = Accent, spotColor = Accent) else Modifier)
+            .tv(onClick, Color.Transparent, shape).background(Glass, shape)
+            .border(if (glow) 2.dp else 1.dp, if (glow) Accent else Edge, shape),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Icon(icon, null, tint = White, modifier = Modifier.size(if (big) 88.dp else 40.dp))
-        Spacer(Modifier.height(if (big) 12.dp else 6.dp))
-        Text(label, color = White, fontSize = if (big) 24.sp else 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Icon(icon, null, tint = if (glow) Accent else Color(0xFF8FD3FF), modifier = Modifier.size(if (big) 84.dp else 38.dp))
+        Spacer(Modifier.height(if (big) 10.dp else 4.dp))
+        Text(primary, color = White, fontSize = if (big) 24.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(second(lang, en.uppercase(), ar), color = Muted, fontSize = if (big) 14.sp else 11.sp, maxLines = 1)
     }
 }
 
 @Composable
-private fun SideBtn(label: String, icon: ImageVector, border: Color, modifier: Modifier, tag: String, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
+private fun SideBtn(en: String, ar: String, icon: ImageVector, modifier: Modifier, tag: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    val lang = LocalLang.current
     Row(
-        modifier.testTag(tag).tv(onClick, Color(0x22000000), shape).border(2.dp, border, shape).padding(horizontal = 14.dp),
+        modifier.testTag(tag).tv(onClick, Color.Transparent, shape).background(Glass, shape).border(1.dp, Edge, shape).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
     ) {
-        Icon(icon, null, tint = White, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(label, color = White, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Icon(icon, null, tint = Color(0xFF8FD3FF), modifier = Modifier.size(30.dp))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(L2(en, ar, en), color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(second(lang, en, ar), color = Muted, fontSize = 11.sp, maxLines = 1)
+        }
     }
 }
 
@@ -102,49 +118,54 @@ fun HomeTiles(st: AppState, exit: () -> Unit) {
             }
         }
     }
-    // The tile board is a fixed picture-like layout: always left-to-right, text stays localised.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().height(86.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(2f)) {
-                    Spacer(Modifier.weight(1f))
-                    Image(painterResource(R.drawable.ic_logo), null, Modifier.size(64.dp))
+        Column(
+            Modifier.fillMaxSize().drawBehind {
+                val c = Color(0x331EA7FF)
+                drawCircle(c, radius = size.height * 0.9f, center = Offset(size.width * 0.95f, -size.height * 0.2f), style = Stroke(2f))
+                drawCircle(c, radius = size.height * 0.7f, center = Offset(size.width * 0.95f, -size.height * 0.2f), style = Stroke(2f))
+                drawCircle(Color(0x33A06BFF), radius = size.height * 0.8f, center = Offset(0f, 0f), style = Stroke(2f))
+            }
+        ) {
+            Box(Modifier.fillMaxWidth().height(84.dp)) {
+                Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.ic_logo), null, Modifier.size(62.dp))
                     Spacer(Modifier.width(12.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("WAHA ", color = White, fontSize = 28.sp, fontWeight = FontWeight.Black)
-                        Text("4K", color = Color(0xFF21B8FF), fontSize = 28.sp, fontWeight = FontWeight.Black)
-                    }
-                    Spacer(Modifier.weight(1f))
+                    Text("WAHA ", color = Gold, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                    Text("4K", color = Accent, fontSize = 32.sp, fontWeight = FontWeight.Black)
                 }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                Row(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (expires.isNotEmpty()) {
-                        Text(L("Current playlist expires: ", "ينتهي الاشتراك: ", "Expire le : ") + expires, color = White, fontSize = 12.sp)
+                        Icon(Icons.Default.CalendarMonth, null, tint = Muted, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L2("Expires: ", "ينتهي الاشتراك: ", "Expire le : ") + expires, color = White, fontSize = 13.sp)
+                        Spacer(Modifier.width(12.dp))
                     }
+                    Icon(Icons.Default.Wifi, null, tint = White, modifier = Modifier.size(18.dp))
                 }
             }
-            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(T("live"), Icons.Default.LiveTv, TileBlue, true, Modifier.weight(2.2f).fillMaxHeight(), "t_live") { st.go(Page.LIVE) }
-                Column(Modifier.weight(2.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Tile(T("movies"), Icons.Default.PlayCircleOutline, TileBlue, false, Modifier.weight(1f).fillMaxHeight(), "t_movies") { st.go(Page.MOVIES) }
-                        Tile(T("series"), Icons.Default.Theaters, TileTeal, false, Modifier.weight(1f).fillMaxHeight(), "t_series") { st.go(Page.SERIES) }
+            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Tile("Live TV", "مباشر", Icons.Default.LiveTv, true, true, Modifier.weight(2.2f).fillMaxHeight(), "t_live") { st.go(Page.LIVE) }
+                Column(Modifier.weight(2.2f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Tile("Movies", "أفلام", Icons.Default.Movie, false, false, Modifier.weight(1f).fillMaxHeight(), "t_movies") { st.go(Page.MOVIES) }
+                        Tile("Series", "مسلسلات", Icons.Default.Theaters, false, false, Modifier.weight(1f).fillMaxHeight(), "t_series") { st.go(Page.SERIES) }
                     }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Tile(T("account"), Icons.Default.Groups, TileTeal, false, Modifier.weight(1f).fillMaxHeight(), "t_account") { st.go(Page.ACCOUNT) }
-                        Tile(L("Change Playlist", "تغيير القائمة", "Changer de liste"), Icons.Default.SwapHoriz, TileBlue, false, Modifier.weight(1f).fillMaxHeight(), "t_playlists") { st.go(Page.PLAYLISTS) }
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Tile("Account", "الحساب", Icons.Default.AccountCircle, false, false, Modifier.weight(1f).fillMaxHeight(), "t_account") { st.go(Page.ACCOUNT) }
+                        Tile("Playlist", "تغيير القائمة", Icons.Default.PlaylistPlay, false, false, Modifier.weight(1f).fillMaxHeight(), "t_playlists") { st.go(Page.PLAYLISTS) }
                     }
                 }
-                Column(Modifier.weight(1.8f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SideBtn(T("settings"), Icons.Default.Settings, Color(0xFF2E7BFF), Modifier.weight(1f).fillMaxWidth(), "t_settings") { st.go(Page.SETTINGS) }
-                    SideBtn(T("reload"), Icons.Default.Refresh, Color(0xFF1DAFB0), Modifier.weight(1f).fillMaxWidth(), "t_reload") { st.reload() }
-                    SideBtn(T("exit"), Icons.Default.Logout, Color(0xFF2E7BFF), Modifier.weight(1f).fillMaxWidth(), "t_exit") { exit() }
+                Column(Modifier.weight(1.9f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SideBtn("Settings", "الإعدادات", Icons.Default.Settings, Modifier.weight(1f).fillMaxWidth(), "t_settings") { st.go(Page.SETTINGS) }
+                    SideBtn("Reload", "إعادة تحميل", Icons.Default.Refresh, Modifier.weight(1f).fillMaxWidth(), "t_reload") { st.reload() }
+                    SideBtn("Exit", "خروج", Icons.Default.Logout, Modifier.weight(1f).fillMaxWidth(), "t_exit") { exit() }
                 }
             }
-            Row(Modifier.fillMaxWidth().height(28.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(a?.name ?: "", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+            Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (st.demo) "DEMO" else (a?.name ?: ""), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(start = 12.dp))
                 Spacer(Modifier.weight(1f))
-                Text("v1.0", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
+                Text("v1.0.0", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(end = 12.dp))
             }
         }
     }
@@ -153,63 +174,110 @@ fun HomeTiles(st: AppState, exit: () -> Unit) {
 // ----------------------------------- common top bar -------------------------------------------
 
 @Composable
-fun TopBar(st: AppState, title: String, search: Boolean = true) {
-    val clock = remember { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()) }
-    Row(Modifier.fillMaxWidth().height(46.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).tv({ if (st.canBack()) st.back() else st.root(Page.HOME) }, Color(0x33000000), RoundedCornerShape(10.dp)).testTag("back"), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.Home, null, tint = White)
-        }
-        Spacer(Modifier.width(10.dp))
-        Image(painterResource(R.drawable.ic_logo), null, Modifier.size(30.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(title, color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Spacer(Modifier.width(12.dp))
-        if (search) {
-            Row(
-                Modifier.weight(1f).height(34.dp).clip(RoundedCornerShape(20.dp)).border(1.dp, Color(0xFF2E7BFF), RoundedCornerShape(20.dp))
-                    .clickable { st.go(Page.SEARCH) }.padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Search, null, tint = White, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(T("search_hint"), color = Muted, fontSize = 12.sp, maxLines = 1)
+fun TopBar(st: AppState, sub: String, crumbs: List<String>, searchPill: Boolean = false) {
+    val lang = LocalLang.current
+    val loc = remember(lang) { if (lang == "العربية") Locale("ar") else if (lang == "Français") Locale.FRENCH else Locale.ENGLISH }
+    val stamp = remember(lang) { SimpleDateFormat("EEEE, d MMMM", loc).format(Date()) + "  •  " + SimpleDateFormat("HH:mm", Locale.US).format(Date()) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(painterResource(R.drawable.ic_logo), null, Modifier.size(38.dp).clickable { st.root(Page.HOME) }.testTag("back"))
+            Spacer(Modifier.width(8.dp))
+            Column {
+                Row {
+                    Text("WHAHA ", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                    Text("4K", color = Gold, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                }
+                Row {
+                    Text("IPTV PLAYER • ", color = Muted, fontSize = 9.sp)
+                    Text(sub, color = Accent, fontSize = 9.sp)
+                }
             }
-        } else {
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(30.dp).background(Edge))
+            if (searchPill) {
+                Row(
+                    Modifier.weight(1f).height(32.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Edge, RoundedCornerShape(8.dp))
+                        .clickable { st.go(Page.SEARCH) }.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Search, null, tint = Muted, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Search", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(T("all"), color = White, fontSize = 11.sp)
+                    Icon(Icons.Default.FilterAlt, null, tint = White, modifier = Modifier.size(15.dp))
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            Row(Modifier.weight(if (searchPill) 1.2f else 1f), verticalAlignment = Alignment.CenterVertically) {
+                crumbs.forEachIndexed { i, c ->
+                    if (i > 0) Icon(Icons.Default.ChevronRight, null, tint = Muted, modifier = Modifier.size(16.dp))
+                    Text(
+                        c, color = if (i == crumbs.lastIndex) Gold else White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = if (i == 0) Modifier.clickable { st.root(Page.HOME) } else Modifier
+                    )
+                }
+            }
+            Text(stamp, color = White, fontSize = 11.sp, maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Default.Wifi, null, tint = White, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("4K UHD", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.border(1.dp, Gold, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp))
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Default.Search, null, tint = White, modifier = Modifier.size(22.dp).clickable { st.go(Page.SEARCH) })
         }
-        Spacer(Modifier.width(12.dp))
-        Text(clock, color = White, fontSize = 15.sp)
-        Spacer(Modifier.width(10.dp))
-        Icon(Icons.Default.Settings, null, tint = White, modifier = Modifier.size(24.dp).clickable { st.go(Page.SETTINGS) })
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Gold, Color.Transparent))))
+        Spacer(Modifier.height(6.dp))
     }
 }
-
-// ----------------------------------- LIVE TV (3 panels) ---------------------------------------
 
 private fun isHd(name: String): Boolean {
     val n = name.uppercase()
     return n.contains("HD") || n.contains("4K") || n.contains("UHD")
 }
 
+private fun is4k(name: String): Boolean {
+    val n = name.uppercase()
+    return n.contains("4K") || n.contains("UHD")
+}
+
+@Composable
+private fun CountPill(count: Int, selected: Boolean) {
+    Text(
+        count.toString(), color = if (selected) Bg else White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        modifier = Modifier.background(if (selected) Gold else Color(0x33FFFFFF), RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 2.dp)
+    )
+}
+
 @Composable
 private fun CatRow(label: String, count: Int, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(10.dp)
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 1.dp).tv(onClick, if (selected) RowBlue else Color.Transparent, shape).padding(horizontal = 8.dp, vertical = 7.dp),
+        Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            .tv(onClick, if (selected) Color(0x331EA7FF) else Color.Transparent, shape)
+            .then(if (selected) Modifier.border(1.5.dp, Gold, shape) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, null, tint = White, modifier = Modifier.size(18.dp))
+        Icon(icon, null, tint = if (selected) Accent else Muted, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(label, color = White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(count.toString(), color = if (selected) White else Muted, fontSize = 12.sp)
+        Text(label, color = White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        CountPill(count, selected)
     }
 }
+
+@Composable
+private fun PanelBox(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.background(PanelBg, RoundedCornerShape(14.dp)).border(1.dp, Edge, RoundedCornerShape(14.dp)).padding(8.dp), content = content)
+}
+
+// ----------------------------------- LIVE TV (3 columns + EPG) --------------------------------
 
 @Composable
 fun LiveFennec(st: AppState, cat: Catalog) {
     val all = cat.live
     val cats = remember(all) { all.map { it.cat }.distinct() }
-    var sel by remember { mutableStateOf("*") }
+    var sel by remember { mutableStateOf(cats.firstOrNull() ?: "*") }
     var chosen by remember { mutableStateOf<Item?>(null) }
     val shown = remember(all, sel, st.favorites) {
         when (sel) {
@@ -218,60 +286,70 @@ fun LiveFennec(st: AppState, cat: Catalog) {
             else -> all.filter { it.cat == sel }
         }
     }
+    val title = when (sel) { "*" -> T("all"); "★" -> T("favorites"); else -> sel }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(st, T("live"))
+            TopBar(st, "LIVE TV", listOf(T("home"), L2("Live TV", "البث المباشر", "Direct"), L2("Bouquets", "الباقات", "Bouquets"), title).dropLast(0))
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // categories
-                Column(Modifier.weight(0.9f).fillMaxHeight().background(Color(0x33000000), RoundedCornerShape(10.dp)).padding(6.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().background(RowBlue, RoundedCornerShape(8.dp)).padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.LiveTv, null, tint = White, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(L("Live Channels", "القنوات المباشرة", "Chaînes en direct"), color = White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
-                    }
-                    Spacer(Modifier.height(4.dp))
+                // bouquets
+                PanelBox(Modifier.weight(0.8f).fillMaxHeight()) {
+                    Text(L2("Bouquets", "الباقات", "Bouquets"), color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
                     LazyColumn(Modifier.fillMaxSize()) {
                         item { CatRow(T("favorites"), all.count { it.id in st.favorites }, Icons.Default.Star, sel == "★") { sel = "★" } }
+                        items(cats) { c -> CatRow(c, all.count { it.cat == c }, Icons.Default.Tv, sel == c) { sel = c } }
                         item { CatRow(T("all"), all.size, Icons.Default.Public, sel == "*") { sel = "*" } }
-                        items(cats) { c -> CatRow(c, all.count { it.cat == c }, Icons.Default.Folder, sel == c) { sel = c } }
                     }
                 }
-                // channel list
-                Column(Modifier.weight(1.15f).fillMaxHeight().background(Color(0x33000000), RoundedCornerShape(10.dp)).padding(4.dp)) {
+                // channels
+                PanelBox(Modifier.weight(1.1f).fillMaxHeight()) {
+                    Text(L2("Channels", "قنوات الباقة", "Chaînes") + " • " + title, color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(6.dp))
                     if (shown.isEmpty()) {
                         Centered { Text(if (sel == "★") T("favs_empty") else T("empty"), color = Muted) }
                     } else {
                         LazyColumn(Modifier.fillMaxSize()) {
                             itemsIndexed(shown) { i, ch ->
+                                LaunchedEffect(ch.id) { st.loadEpg(ch) }
                                 val on = chosen?.id == ch.id
-                                val shape = RoundedCornerShape(6.dp)
+                                val prog = st.epgCache[ch.id]?.firstOrNull { it.end > nowSec() }
+                                val shape = RoundedCornerShape(10.dp)
                                 Row(
-                                    Modifier.fillMaxWidth().height(40.dp).padding(vertical = 1.dp)
-                                        .tv({ if (on) st.open(ch) else chosen = ch }, if (on) RowBlue else Color.Transparent, shape).padding(horizontal = 6.dp),
+                                    Modifier.fillMaxWidth().height(56.dp).padding(vertical = 2.dp)
+                                        .tv({ if (on) st.open(ch) else chosen = ch }, if (on) Color(0x331EA7FF) else Color(0x14FFFFFF), shape)
+                                        .then(if (on) Modifier.border(1.5.dp, Gold, shape) else Modifier.border(1.dp, Edge, shape))
+                                        .padding(horizontal = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text((i + 1).toString(), color = White, fontSize = 12.sp, modifier = Modifier.width(28.dp))
-                                    Logo(ch, 28, Icons.Default.Tv)
+                                    Text("%02d".format(i + 1), color = if (on) Gold else Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(26.dp))
+                                    Logo(ch, 38, Icons.Default.Tv)
                                     Spacer(Modifier.width(8.dp))
-                                    Text(ch.name, color = White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                    if (isHd(ch.name)) {
-                                        Text("HD", color = White, fontSize = 8.sp, fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.background(Color(0xFF2E7BFF), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(ch.name, color = White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(prog?.title ?: ch.cat, color = Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        if (on && prog != null) {
+                                            LinearProgressIndicator(progress = { progFraction(prog) }, color = Gold, modifier = Modifier.fillMaxWidth().padding(top = 2.dp).height(2.dp))
+                                        }
+                                    }
+                                    if (on) {
+                                        Text(L2("LIVE", "مباشر", "DIRECT"), color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.background(Red, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                                    } else {
+                                        Icon(
+                                            Icons.Default.Star, null, tint = if (ch.id in st.favorites) Gold else Color(0x55FFFFFF),
+                                            modifier = Modifier.size(22.dp).clickable { st.toggleFav(ch) }
+                                        )
                                     }
                                 }
                             }
                         }
                     }
                 }
-                // preview + info
-                Column(Modifier.weight(1.6f).fillMaxHeight()) {
+                // preview + EPG
+                Column(Modifier.weight(1.5f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     val c = chosen
                     Box(
-                        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp))
-                            .border(2.dp, Color(0xFF2E7BFF), RoundedCornerShape(8.dp)).background(Color.Black)
+                        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(14.dp))
+                            .border(2.dp, Accent, RoundedCornerShape(14.dp)).background(Color.Black)
                             .clickable { if (c != null) st.open(c) },
                         contentAlignment = Alignment.Center
                     ) {
@@ -282,47 +360,97 @@ fun LiveFennec(st: AppState, cat: Catalog) {
                             VideoSurface(c.playUrl(ext), Modifier.fillMaxSize(), false) {
                                 if (c.needsExt && ext == "m3u8") ext = "ts"
                             }
+                            Row(Modifier.align(Alignment.TopEnd).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("LIVE", color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Red, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
+                                if (is4k(c.name)) Text("4K", color = Bg, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Gold, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
+                            }
+                            Row(
+                                Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color(0x99000000), RoundedCornerShape(6.dp))
+                                    .clickable { st.open(c) }.padding(horizontal = 6.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(L2("Full Screen", "تكبير الشاشة", "Plein écran"), color = White, fontSize = 10.sp)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Default.Fullscreen, null, tint = White, modifier = Modifier.size(14.dp))
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    if (c != null) {
-                        LaunchedEffect(c.id) { st.loadEpg(c) }
-                        val now = st.epgCache[c.id]?.firstOrNull { it.end > nowSec() }
+                    PanelBox(Modifier.fillMaxWidth()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Logo(c, 52, Icons.Default.Tv)
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(c.name, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(now?.title ?: c.cat, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (isHd(c.name)) Text("HD", color = Color(0xFF21B8FF), fontWeight = FontWeight.Black, fontSize = 16.sp)
-                            Spacer(Modifier.width(8.dp))
-                            Icon(
-                                Icons.Default.Star, null,
-                                tint = if (c.id in st.favorites) Gold else Muted,
-                                modifier = Modifier.size(26.dp).clickable { st.toggleFav(c) }
-                            )
+                            Icon(Icons.Default.ListAlt, null, tint = White, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("EPG - " + L2("Programme guide", "دليل البرامج", "Guide des programmes"), color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
-                        if (now != null) {
-                            LinearProgressIndicator(progress = { progFraction(now) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(3.dp))
-                            Text(fmtTime(now.start) + " - " + fmtTime(now.end), color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 3.dp))
+                        if (c == null) {
+                            Text(T("tv_hint"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                        } else {
+                            val progs = st.epgCache[c.id] ?: emptyList()
+                            val now = progs.firstOrNull { it.end > nowSec() }
+                            val upcoming = progs.filter { it.start >= (now?.end ?: Long.MAX_VALUE) }.take(3)
+                            Spacer(Modifier.height(6.dp))
+                            Text(c.name + (if (now != null) " • " + now.title else ""), color = White, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2)
+                            if (now != null) {
+                                val left = ((now.end - nowSec()) / 60).coerceAtLeast(0)
+                                val pct = (progFraction(now) * 100).toInt()
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                                    Text(fmtTime(now.start) + " - " + fmtTime(now.end), color = White, fontSize = 11.sp)
+                                    Text("  (" + L2("$left min left", "بقي $left دقيقة", "reste $left min") + ")", color = Gold, fontSize = 11.sp)
+                                    LinearProgressIndicator(progress = { progFraction(now) }, color = Gold, modifier = Modifier.weight(1f).padding(horizontal = 8.dp).height(3.dp))
+                                    Text("$pct%", color = White, fontSize = 11.sp)
+                                }
+                                Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (is4k(c.name)) Text("4K UHD", color = Gold, fontSize = 10.sp, modifier = Modifier.border(1.dp, Gold, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                                    else if (isHd(c.name)) Text("HD", color = Accent, fontSize = 10.sp, modifier = Modifier.border(1.dp, Accent, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                                    Text(c.cat, color = Muted, fontSize = 10.sp, modifier = Modifier.border(1.dp, Edge, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                                }
+                                if (now.desc.isNotEmpty()) Text(now.desc, color = Muted, fontSize = 11.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            } else {
+                                Text(T("no_epg"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                            }
+                            upcoming.forEach { p ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 5.dp)) {
+                                    Box(Modifier.size(7.dp).background(Muted, androidx.compose.foundation.shape.CircleShape))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(fmtTime(p.start) + " - " + fmtTime(p.end), color = Muted, fontSize = 11.sp)
+                                    Text("  |  ", color = Muted, fontSize = 11.sp)
+                                    Text(p.title, color = White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                Modifier.background(Gold, RoundedCornerShape(8.dp)).clickable { st.toggleFav(c) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.Star, null, tint = Bg, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    if (c.id in st.favorites) L2("Remove from favorites", "إزالة من المفضلة", "Retirer des favoris") else L2("Add to favorites", "إضافة إلى المفضلة", "Ajouter aux favoris"),
+                                    color = Bg, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            @Composable
+                            fun Act(icon: ImageVector, label: String, onClick: () -> Unit) {
+                                Row(
+                                    Modifier.border(1.dp, Edge, RoundedCornerShape(8.dp)).clickable { onClick() }.padding(horizontal = 7.dp, vertical = 5.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(icon, null, tint = White, modifier = Modifier.size(14.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(label, color = White, fontSize = 10.sp, maxLines = 1)
+                                }
+                            }
+                            Act(Icons.Default.Fullscreen, L2("Full screen", "تكبير الشاشة", "Plein écran")) { chosen?.let { st.open(it) } }
+                            Act(Icons.Default.ListAlt, L2("Full guide", "دليل كامل", "Guide")) { chosen?.let { st.epgItem = it; st.go(Page.EPG) } }
+                            Act(Icons.Default.VolumeUp, L2("Audio", "الصوت", "Audio")) { chosen?.let { st.open(it) } }
+                            Act(Icons.Default.Star, T("favorites")) { sel = "★" }
+                            Act(Icons.Default.Search, T("search")) { st.go(Page.SEARCH) }
                         }
                     }
                 }
-            }
-            // hint bar
-            Row(
-                Modifier.fillMaxWidth().height(30.dp).padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text("OK  " + L("Play", "تشغيل القناة", "Lire"), color = White, fontSize = 11.sp)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Star, null, tint = Gold, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(L("Add to favorites", "إضافة إلى المفضلة", "Ajouter aux favoris"), color = White, fontSize = 11.sp)
-                }
-                Spacer(Modifier.weight(1f))
-                Text("${if (chosen == null) 0 else shown.indexOfFirst { it.id == chosen?.id } + 1} / ${shown.size}", color = White, fontSize = 11.sp)
             }
         }
     }
@@ -335,6 +463,7 @@ fun MediaFennec(st: AppState, cat: Catalog, kind: Kind) {
     val all = if (kind == Kind.MOVIE) cat.movies else cat.series
     val cats = remember(all) { all.map { it.cat }.distinct() }
     var sel by remember(kind) { mutableStateOf("*") }
+    var focused by remember(kind, sel) { mutableStateOf<Item?>(null) }
     val shown = remember(all, sel, st.favorites) {
         when (sel) {
             "*" -> all
@@ -342,40 +471,122 @@ fun MediaFennec(st: AppState, cat: Catalog, kind: Kind) {
             else -> all.filter { it.cat == sel }
         }
     }
+    val hero = focused ?: shown.firstOrNull()
+    val section = when (sel) { "*" -> T("all"); "★" -> T("favorites"); else -> sel }
+    val page = if (kind == Kind.MOVIE) L2("Movies", "الأفلام", "Films") else L2("Series", "المسلسلات", "Séries")
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize()) {
-            TopBar(st, L("Movies & Series", "أفلام ومسلسلات", "Films et séries"))
-            Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Kind.MOVIE to T("movies"), Kind.SERIES to T("series")).forEach { (k, label) ->
-                    val on = k == kind
-                    Row(
-                        Modifier.width(150.dp).height(34.dp).testTag(if (k == Kind.MOVIE) "tab_movies" else "tab_series")
-                            .tv({ st.root(if (k == Kind.MOVIE) Page.MOVIES else Page.SERIES) }, if (on) RowBlue else Color(0x33000000), RoundedCornerShape(8.dp)),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(if (k == Kind.MOVIE) Icons.Default.PlayCircleOutline else Icons.Default.Theaters, null, tint = White, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(label, color = White, fontSize = 13.sp)
-                    }
-                }
-            }
+            TopBar(st, if (kind == Kind.MOVIE) "MOVIES" else "SERIES", listOf(T("home"), page), searchPill = true)
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(0.8f).fillMaxHeight().background(Color(0x33000000), RoundedCornerShape(10.dp)).padding(6.dp)) {
+                PanelBox(Modifier.weight(0.75f).fillMaxHeight()) {
+                    Text(L2("Categories", "التصنيفات", "Catégories"), color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(6.dp))
                     LazyColumn(Modifier.fillMaxSize()) {
+                        item { CatRow(T("all"), all.size, Icons.Default.GridView, sel == "*") { sel = "*" } }
+                        items(cats) { c -> CatRow(c, all.count { it.cat == c }, if (kind == Kind.MOVIE) Icons.Default.Movie else Icons.Default.Theaters, sel == c) { sel = c } }
                         item { CatRow(T("favorites"), all.count { it.id in st.favorites }, Icons.Default.Star, sel == "★") { sel = "★" } }
-                        item { CatRow(T("all"), all.size, Icons.Default.Public, sel == "*") { sel = "*" } }
-                        items(cats) { c -> CatRow(c, all.count { it.cat == c }, Icons.Default.Folder, sel == c) { sel = c } }
                     }
                 }
-                Box(Modifier.weight(3.2f).fillMaxHeight()) {
-                    if (shown.isEmpty()) {
-                        Centered { Text(T("empty"), color = Muted) }
-                    } else {
-                        LazyVerticalGrid(
-                            GridCells.Adaptive(104.dp), Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(shown) { Poster(st, it) }
+                Column(Modifier.weight(3f).fillMaxHeight()) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (shown.isEmpty()) {
+                            Centered { Text(T("empty"), color = Muted) }
+                        } else {
+                            LazyVerticalGrid(
+                                GridCells.Adaptive(104.dp), Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    if (hero != null) {
+                                        val shape = RoundedCornerShape(14.dp)
+                                        Row(Modifier.fillMaxWidth().height(128.dp).clip(shape).background(PanelBg, shape).border(1.dp, Edge, shape)) {
+                                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                                if (hero.logo.startsWith("http")) {
+                                                    AsyncImage(model = hero.logo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                                } else {
+                                                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF1A3C6E), Color(0xFF3A1B5C)))), contentAlignment = Alignment.Center) {
+                                                        Icon(kindIcon(hero.kind), null, tint = Color(0x66FFFFFF), modifier = Modifier.size(54.dp))
+                                                    }
+                                                }
+                                                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF081528)))))
+                                            }
+                                            Column(Modifier.weight(1.6f).fillMaxHeight().padding(10.dp), verticalArrangement = Arrangement.Center) {
+                                                Text(hero.name, color = White, fontSize = 18.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
+                                                    Text(hero.cat, color = Muted, fontSize = 11.sp)
+                                                    if (hero.sub.isNotEmpty()) {
+                                                        Text("  •  ", color = Muted, fontSize = 11.sp)
+                                                        Icon(Icons.Default.Star, null, tint = Gold, modifier = Modifier.size(13.dp))
+                                                        Text(hero.sub, color = Gold, fontSize = 11.sp)
+                                                    }
+                                                    if (isHd(hero.name)) {
+                                                        Spacer(Modifier.width(8.dp))
+                                                        Text(if (is4k(hero.name)) "4K ULTRA HD" else "HD", color = Bg, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                                            modifier = Modifier.background(Gold, RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
+                                                    }
+                                                }
+                                                Spacer(Modifier.height(4.dp))
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Row(
+                                                        Modifier.testTag("hero_play").background(Gold, RoundedCornerShape(8.dp)).clickable { st.open(hero) }.padding(horizontal = 12.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Text(if (kind == Kind.MOVIE) L2("Watch now", "مشاهدة الآن", "Regarder") else L2("Episodes", "عرض الحلقات", "Épisodes"), color = Bg, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                                        Icon(Icons.Default.PlayArrow, null, tint = Bg, modifier = Modifier.size(16.dp))
+                                                    }
+                                                    Row(
+                                                        Modifier.border(1.dp, Edge, RoundedCornerShape(8.dp)).clickable { st.toggleFav(hero) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(Icons.Default.Star, null, tint = if (hero.id in st.favorites) Gold else White, modifier = Modifier.size(15.dp))
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text(L2("Favorite", "إضافة للمفضلة", "Favori"), color = White, fontSize = 11.sp)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Text(section, color = White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                }
+                                items(shown) { it2 ->
+                                    val on = hero?.id == it2.id
+                                    val shape = RoundedCornerShape(12.dp)
+                                    Column(Modifier.clickable { if (on) st.open(it2) else focused = it2 }) {
+                                        Box(
+                                            Modifier.fillMaxWidth().aspectRatio(0.68f).clip(shape).background(Panel2)
+                                                .then(if (on) Modifier.border(2.dp, Accent, shape) else Modifier),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (it2.logo.startsWith("http")) {
+                                                AsyncImage(model = it2.logo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                                            } else {
+                                                Icon(kindIcon(it2.kind), null, tint = Muted, modifier = Modifier.size(34.dp))
+                                            }
+                                            if (isHd(it2.name)) {
+                                                Text(if (is4k(it2.name)) "4K" else "HD", color = if (is4k(it2.name)) Bg else White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                                                        .background(if (is4k(it2.name)) Gold else Color(0x99000000), RoundedCornerShape(3.dp)).padding(horizontal = 4.dp))
+                                            }
+                                        }
+                                        Text(it2.name, color = White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+                                        if (it2.sub.isNotEmpty()) Text("★ " + it2.sub, color = Gold, fontSize = 10.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth().height(30.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.weight(1f))
+                        listOf("OK" to L2("Details", "تفاصيل", "Détails"), "PLAY" to L2("Play", "تشغيل", "Lire"), "★" to L2("Favorite", "مفضلة", "Favori"), "BACK" to L2("Back", "رجوع", "Retour")).forEach { (k, v) ->
+                            Row(
+                                Modifier.border(1.dp, Edge, RoundedCornerShape(8.dp)).then(if (k == "BACK") Modifier.clickable { if (st.canBack()) st.back() else st.root(Page.HOME) } else Modifier).padding(horizontal = 8.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(k, color = White, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color(0x33FFFFFF), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text(v, color = White, fontSize = 10.sp)
+                            }
                         }
                     }
                 }

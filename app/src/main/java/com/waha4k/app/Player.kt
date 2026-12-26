@@ -45,7 +45,22 @@ fun VideoSurface(
     onError: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
-    val exo = remember { ExoPlayer.Builder(ctx).build() }
+    val exo = remember {
+        val sp = ctx.getSharedPreferences("waha4k", android.content.Context.MODE_PRIVATE)
+        val lc = when (sp.getString("pref_buffer", "normal")) {
+            "small" -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(2000, 10000, 1000, 2000).build()
+            "large" -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000, 120000, 2500, 5000).build()
+            else -> androidx.media3.exoplayer.DefaultLoadControl.Builder().build()
+        }
+        val player = ExoPlayer.Builder(ctx).setLoadControl(lc).build()
+        val (mw, mh) = when (sp.getString("pref_quality", "auto")) {
+            "1080p" -> 1920 to 1080
+            "720p" -> 1280 to 720
+            else -> Int.MAX_VALUE to Int.MAX_VALUE
+        }
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setMaxVideoSize(mw, mh).build()
+        player
+    }
     val cb by rememberUpdatedState(onError)
     DisposableEffect(Unit) { onDispose { exo.release() } }
     DisposableEffect(exo) {

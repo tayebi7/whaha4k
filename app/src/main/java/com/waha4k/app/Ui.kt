@@ -309,7 +309,9 @@ fun SettingsScreen(st: AppState) {
         val cur = st.pref(key, def)
         st.setPref(key, opts[(opts.indexOf(cur) + 1).mod(opts.size)])
     }
-    val onOff = { v: String -> if (v == "1") L2("On", "مفعّل", "Activé") else L2("Off", "متوقف", "Désactivé") }
+    val onS = L2("On", "مفعّل", "Activé")
+    val offS = L2("Off", "متوقف", "Désactivé")
+    val onOff = { v: String -> if (v == "1") onS else offS }
     val soon = T("soon")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(2.dp)) {
         SectionTitle(T("settings"))

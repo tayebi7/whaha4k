@@ -54,7 +54,6 @@ val PlBg = Brush.verticalGradient(listOf(Color(0xFF0A2447), Bg))
 private val PEdge = Color(0x44FFFFFF)
 private val Red = Color(0xFFFF6B6B)
 private val Green = Color(0xFF4CD964)
-private const val REQ = "Required / مطلوب"
 
 @Composable
 private fun PlField(
@@ -139,7 +138,7 @@ private fun PlTopBar(title: String, onBack: () -> Unit) {
             Text("4K UHD", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.border(1.dp, Gold, RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 2.dp))
             Spacer(Modifier.width(10.dp))
-            PlButton("رجوع", Icons.Default.Undo, "back", false, Modifier.width(92.dp), 34) { onBack() }
+            PlButton(L2("Back", "رجوع", "Retour"), Icons.Default.Undo, "back", false, Modifier.width(92.dp), 34) { onBack() }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Gold, Color.Transparent))))
     }
@@ -194,15 +193,14 @@ private fun QrPane(onData: (Map<String, String>) -> Unit) {
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Scan with your phone / امسح الرمز بهاتفك", color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(L2("Scan with your phone", "امسح الرمز بهاتفك", "Scannez avec votre téléphone"), color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Open the page, type your Xtream or M3U details and press Send; they appear here automatically. " +
-                    "افتح الصفحة وأدخل بيانات Xtream أو M3U ثم اضغط إرسال لتظهر هنا تلقائيًا.",
+                L2("Type your details on the page that opens; they appear here.", "اكتب بياناتك في الصفحة التي ستفتح لتظهر هنا.", "Saisissez vos données sur la page; elles apparaissent ici."),
                 color = Muted, fontSize = 12.sp
             )
             if (payload.isNotEmpty()) Text(payload, color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            else Text("Connect the device to Wi-Fi / اتصل بشبكة Wi-Fi", color = Red, fontSize = 12.sp)
-            Text("Pairing code / رمز الاقتران: $code", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            else Text(L2("Connect to Wi-Fi", "اتصل بشبكة Wi-Fi", "Connectez-vous au Wi-Fi"), color = Red, fontSize = 12.sp)
+            Text(L2("Code", "الرمز", "Code") + ": " + code, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -229,6 +227,16 @@ fun AddPlaylistScreen(st: AppState) {
     var resErr by remember { mutableStateOf("") }
     var fileLabel by remember { mutableStateOf("") }
     val next = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) })
+    val REQ = L2("Required", "مطلوب", "Obligatoire")
+    val badLink = L2("Invalid link", "رابط غير صالح", "Lien invalide")
+    val digits = L2("Digits only", "أرقام فقط", "Chiffres seulement")
+    val sStatus = L2("Status", "الحالة", "Statut")
+    val sExp = L2("Expires", "ينتهي", "Expire")
+    val sAct = L2("Active connections", "الاتصالات الحالية", "Connexions actives")
+    val sMax = L2("Max connections", "الحد الأقصى", "Connexions max")
+    val sLive = L2("Live", "مباشر", "Direct")
+    val sMov = L2("Movies", "أفلام", "Films")
+    val sSer = L2("Series", "مسلسلات", "Séries")
 
     fun leave() {
         st.editId = null
@@ -238,11 +246,11 @@ fun AddPlaylistScreen(st: AppState) {
     fun validate(): Boolean {
         val e = HashMap<String, String>()
         if (url.isBlank()) e["f_url"] = REQ
-        else if (mode == "m3u" && !(url.startsWith("file:") || url.contains("."))) e["f_url"] = "Invalid link / رابط غير صالح"
+        else if (mode == "m3u" && !(url.startsWith("file:") || url.contains("."))) e["f_url"] = badLink
         if (mode == "xtream") {
             if (user.isBlank()) e["f_user"] = REQ
             if (pass.isBlank()) e["f_pass"] = REQ
-            if (port.isNotBlank() && !port.all { it.isDigit() }) e["f_port"] = "Digits only / أرقام فقط"
+            if (port.isNotBlank() && !port.all { it.isDigit() }) e["f_port"] = digits
         }
         errs = e
         return e.isEmpty()
@@ -274,17 +282,17 @@ fun AddPlaylistScreen(st: AppState) {
                 if (mode == "xtream") {
                     val i = Repo.testXtream(Repo.normalizeServer(url, port), user, pass)
                     res = listOf(
-                        "Status / الحالة" to i.status.ifEmpty { "—" },
-                        "Expires / ينتهي" to i.expires.ifEmpty { "—" },
-                        "Active connections / المتصل" to i.active.ifEmpty { "—" },
-                        "Max connections / الأقصى" to i.max.ifEmpty { "—" }
+                        sStatus to i.status.ifEmpty { "—" },
+                        sExp to i.expires.ifEmpty { "—" },
+                        sAct to i.active.ifEmpty { "—" },
+                        sMax to i.max.ifEmpty { "—" }
                     )
                 } else {
                     val c = Repo.load(Playlist("t", "t", "m3u", Repo.normalizeServer(url), "", ""))
                     res = listOf(
-                        "Live / مباشر" to c.live.size.toString(),
-                        "Movies / أفلام" to c.movies.size.toString(),
-                        "Series / مسلسلات" to c.series.size.toString()
+                        sLive to c.live.size.toString(),
+                        sMov to c.movies.size.toString(),
+                        sSer to c.series.size.toString()
                     )
                 }
             } catch (e: Exception) {
@@ -315,7 +323,7 @@ fun AddPlaylistScreen(st: AppState) {
         }
     }
 
-    val title = if (mode == "m3u") "إضافة قائمة تشغيل M3U" else if (mode == "xtream") "إضافة قائمة Xtream Codes" else "QR Remote • الريموت عبر الهاتف"
+    val title = L2("Add playlist", "إضافة قائمة تشغيل", "Ajouter une liste")
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize().imePadding()) {
             PlTopBar(title) { leave() }
@@ -324,29 +332,15 @@ fun AddPlaylistScreen(st: AppState) {
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Xtream Codes API", mode == "xtream", "tab_xtream", Icons.Default.Dns) { mode = "xtream"; res = emptyList(); resErr = "" }
-                    Chip("M3U Playlist", mode == "m3u", "tab_m3u", Icons.Default.Description) { mode = "m3u"; res = emptyList(); resErr = "" }
-                    Chip("QR Remote", mode == "qr", "tab_qr", Icons.Default.QrCode2) { mode = "qr"; res = emptyList(); resErr = "" }
+                    Chip("Xtream Codes", mode == "xtream", "tab_xtream", Icons.Default.Dns) { mode = "xtream"; res = emptyList(); resErr = "" }
+                    Chip("M3U", mode == "m3u", "tab_m3u", Icons.Default.Description) { mode = "m3u"; res = emptyList(); resErr = "" }
+                    Chip(L2("Phone / QR", "الهاتف / QR", "Téléphone / QR"), mode == "qr", "tab_qr", Icons.Default.QrCode2) { mode = "qr"; res = emptyList(); resErr = "" }
                 }
                 Column(
                     Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x99081528))
                         .border(1.dp, PEdge, RoundedCornerShape(18.dp)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (mode == "xtream") Icons.Default.Dns else if (mode == "m3u") Icons.Default.Description else Icons.Default.QrCode2, null, tint = Accent, modifier = Modifier.size(36.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                if (mode == "m3u") "إدخال قائمة تشغيل M3U" else if (mode == "xtream") "إدخال بيانات Xtream Codes" else "QR Remote",
-                                color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                if (mode == "qr") "Fill the form from your phone / عبّئ البيانات من هاتفك" else "أدخل معلومات قائمة التشغيل الخاصة بك للتحميل",
-                                color = Muted, fontSize = 12.sp
-                            )
-                        }
-                    }
                     if (mode == "qr") {
                         QrPane { m ->
                             val t = if (m["type"] == "m3u") "m3u" else "xtream"
@@ -361,11 +355,11 @@ fun AddPlaylistScreen(st: AppState) {
                     } else {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             PlField(
-                                "Playlist Name / اسم قائمة التشغيل", "f_name", name, "قائمة قنواتي • My Playlist", { name = it }, Modifier.weight(1f),
+                                L2("Playlist name", "اسم القائمة", "Nom de la liste"), "f_name", name, "My Playlist", { name = it }, Modifier.weight(1f),
                                 keyboard = KeyboardOptions(imeAction = ImeAction.Next), actions = next
                             )
                             PlField(
-                                if (mode == "m3u") "M3U Playlist URL / رابط قائمة التشغيل" else "Server URL / رابط السيرفر", "f_url", url,
+                                if (mode == "m3u") L2("M3U link", "رابط M3U", "Lien M3U") else L2("Server URL", "رابط السيرفر", "URL du serveur"), "f_url", url,
                                 if (mode == "m3u") "http://example.com/playlist.m3u" else "http://server.com", { url = it }, Modifier.weight(1f),
                                 error = errs["f_url"] ?: "",
                                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next), actions = next
@@ -374,27 +368,27 @@ fun AddPlaylistScreen(st: AppState) {
                         if (mode == "xtream") {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 PlField(
-                                    "Port / المنفذ", "f_port", port, "8080", { port = it }, Modifier.weight(1f), error = errs["f_port"] ?: "",
+                                    L2("Port", "المنفذ", "Port"), "f_port", port, "8080", { port = it }, Modifier.weight(1f), error = errs["f_port"] ?: "",
                                     keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), actions = next
                                 )
                                 PlField(
-                                    "Username / اسم المستخدم", "f_user", user, "username", { user = it }, Modifier.weight(1f), error = errs["f_user"] ?: "",
+                                    L2("Username", "اسم المستخدم", "Utilisateur"), "f_user", user, "username", { user = it }, Modifier.weight(1f), error = errs["f_user"] ?: "",
                                     keyboard = KeyboardOptions(imeAction = ImeAction.Next), actions = next
                                 )
                             }
                             PlField(
-                                "Password / كلمة المرور", "f_pass", pass, "password", { pass = it }, Modifier.fillMaxWidth(), error = errs["f_pass"] ?: "", password = true,
+                                L2("Password", "كلمة المرور", "Mot de passe"), "f_pass", pass, "password", { pass = it }, Modifier.fillMaxWidth(), error = errs["f_pass"] ?: "", password = true,
                                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                                 actions = KeyboardActions(onDone = { save() })
                             )
                         } else {
                             PlField(
-                                "EPG URL (Optional) / رابط دليل البرامج (اختياري)", "f_epg", epg, "http://example.com/epg.xml", { epg = it }, Modifier.fillMaxWidth(),
+                                L2("EPG link (optional)", "رابط EPG (اختياري)", "Lien EPG (optionnel)"), "f_epg", epg, "http://example.com/epg.xml", { epg = it }, Modifier.fillMaxWidth(),
                                 keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                                 actions = KeyboardActions(onDone = { focus.clearFocus() })
                             )
                             PlButton(
-                                if (fileLabel.isEmpty()) "Upload M3U File / تحميل من ملف (.m3u .m3u8 .xml)" else fileLabel,
+                                if (fileLabel.isEmpty()) L2("Choose file (.m3u .m3u8 .xml)", "اختيار ملف (.m3u .m3u8 .xml)", "Choisir un fichier") else fileLabel,
                                 Icons.Default.UploadFile, "btn_file", false, Modifier.fillMaxWidth()
                             ) { picker.launch(arrayOf("*/*")) }
                         }
@@ -426,20 +420,13 @@ fun AddPlaylistScreen(st: AppState) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (mode != "qr") {
-                    PlButton("إضافة القائمة / ADD PLAYLIST", Icons.Default.PlayArrow, "btn_add", true, Modifier.weight(1.5f)) { save() }
+                    PlButton(L2("Add playlist", "إضافة القائمة", "Ajouter"), Icons.Default.PlayArrow, "btn_add", true, Modifier.weight(1.5f)) { save() }
                     PlButton(
-                        if (mode == "xtream") "Test & Connect / اختبار" else "Parse & Preview / معاينة",
+                        if (mode == "xtream") L2("Test connection", "اختبار الاتصال", "Tester") else L2("Preview", "معاينة", "Aperçu"),
                         Icons.Default.NetworkCheck, "btn_test", false, Modifier.weight(1.2f)
                     ) { test() }
                 }
-                PlButton("إلغاء / CANCEL", Icons.Default.Close, "btn_cancel", false, Modifier.weight(1f)) { leave() }
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
-            ) {
-                for (t in listOf("OK  إدخال", "BACK  رجوع", "◀ ▲ ▼ ▶  تحرك")) {
-                    Text(t, color = Muted, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 10.dp).border(1.dp, PEdge, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
-                }
+                PlButton(L2("Cancel", "إلغاء", "Annuler"), Icons.Default.Close, "btn_cancel", false, Modifier.weight(1f)) { leave() }
             }
         }
     }
@@ -448,15 +435,15 @@ fun AddPlaylistScreen(st: AppState) {
 private fun fmtSync(t: Long): String = if (t <= 0L) "—" else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(t))
 
 private fun hostOf(server: String): String =
-    if (server.startsWith("file:")) "Local file / ملف محلي" else server.substringAfter("://").substringBefore('/')
+    if (server.startsWith("file:")) "Local file" else server.substringAfter("://").substringBefore('/')
 
 @Composable
 fun PlaylistsScreen(st: AppState) {
     var del by remember { mutableStateOf<Playlist?>(null) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Saved Playlists / قوائم التشغيل المحفوظة", color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            if (st.playlists.isEmpty()) Text("Add a playlist to start / أضف قائمة للبدء", color = Muted)
+            Text(L2("Saved playlists", "قوائم التشغيل المحفوظة", "Listes enregistrées"), color = White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            if (st.playlists.isEmpty()) Text(L2("Add a playlist to start", "أضف قائمة للبدء", "Ajoutez une liste"), color = Muted)
             st.playlists.forEachIndexed { i, p ->
                 val active = p.id == st.active?.id
                 Column(
@@ -481,27 +468,27 @@ fun PlaylistsScreen(st: AppState) {
                             }
                             Text(hostOf(p.server), color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                "Expires / ينتهي: " + (if (p.expires.isEmpty()) "—" else p.expires) + "   •   Last sync / آخر مزامنة: " + fmtSync(p.lastSync),
+                                L2("Expires", "ينتهي", "Expire") + ": " + (if (p.expires.isEmpty()) "—" else p.expires) + "   •   " + L2("Last sync", "آخر مزامنة", "Dernière synchro") + ": " + fmtSync(p.lastSync),
                                 color = Muted, fontSize = 11.sp
                             )
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!active) PlButton("تفعيل / Activate", Icons.Default.CheckCircle, "pl_act_$i", true, Modifier.weight(1f), 36) {
+                        if (!active) PlButton(L2("Activate", "تفعيل", "Activer"), Icons.Default.CheckCircle, "pl_act_$i", true, Modifier.weight(1f), 36) {
                             st.setActive(p.id); st.root(Page.HOME)
                         }
-                        PlButton("تحديث / Reload", Icons.Default.Refresh, "pl_reload_$i", false, Modifier.weight(1f), 36) {
+                        PlButton(L2("Reload", "تحديث", "Actualiser"), Icons.Default.Refresh, "pl_reload_$i", false, Modifier.weight(1f), 36) {
                             if (active) st.reload() else st.setActive(p.id)
                             st.root(Page.HOME)
                         }
-                        PlButton("تعديل / Edit", Icons.Default.Edit, "pl_edit_$i", false, Modifier.weight(1f), 36) {
+                        PlButton(L2("Edit", "تعديل", "Modifier"), Icons.Default.Edit, "pl_edit_$i", false, Modifier.weight(1f), 36) {
                             st.editId = p.id; st.go(Page.LOGIN)
                         }
-                        PlButton("حذف / Delete", Icons.Default.Delete, "pl_del_$i", false, Modifier.weight(1f), 36) { del = p }
+                        PlButton(L2("Delete", "حذف", "Supprimer"), Icons.Default.Delete, "pl_del_$i", false, Modifier.weight(1f), 36) { del = p }
                     }
                 }
             }
-            PlButton("إضافة قائمة / Add Playlist", Icons.Default.Add, "pl_add", true, Modifier.fillMaxWidth()) {
+            PlButton(L2("Add playlist", "إضافة قائمة", "Ajouter une liste"), Icons.Default.Add, "pl_add", true, Modifier.fillMaxWidth()) {
                 st.editId = null; st.go(Page.LOGIN)
             }
             Spacer(Modifier.height(8.dp))
@@ -510,10 +497,10 @@ fun PlaylistsScreen(st: AppState) {
     del?.let { p ->
         AlertDialog(
             onDismissRequest = { del = null },
-            confirmButton = { TextButton(onClick = { st.deletePlaylist(p.id); del = null }, modifier = Modifier.testTag("pl_del_ok")) { Text("حذف / Delete", color = Red) } },
-            dismissButton = { TextButton(onClick = { del = null }) { Text("إلغاء / Cancel") } },
+            confirmButton = { TextButton(onClick = { st.deletePlaylist(p.id); del = null }, modifier = Modifier.testTag("pl_del_ok")) { Text(L2("Delete", "حذف", "Supprimer"), color = Red) } },
+            dismissButton = { TextButton(onClick = { del = null }) { Text(L2("Cancel", "إلغاء", "Annuler")) } },
             title = { Text(p.name) },
-            text = { Text("Favorites are kept. / ستبقى المفضلة محفوظة.") }
+            text = { Text(L2("Favorites are kept.", "ستبقى المفضلة محفوظة.", "Les favoris sont conservés.")) }
         )
     }
 }
@@ -522,14 +509,14 @@ fun PlaylistsScreen(st: AppState) {
 fun SyncPanel(st: AppState, modifier: Modifier) {
     if (!st.syncing) return
     val m3u = st.active?.type == "m3u"
-    val all = if (m3u) listOf("channels" to "Channels / القنوات")
-    else listOf("bouquets" to "Bouquets / الباقات", "channels" to "Channels / القنوات", "movies" to "Movies / أفلام", "series" to "Series / مسلسلات", "epg" to "Account & EPG / الحساب")
+    val all = if (m3u) listOf("channels" to L2("Channels", "القنوات", "Chaînes"))
+    else listOf("bouquets" to L2("Bouquets", "الباقات", "Bouquets"), "channels" to L2("Channels", "القنوات", "Chaînes"), "movies" to L2("Movies", "أفلام", "Films"), "series" to L2("Series", "مسلسلات", "Séries"), "epg" to L2("Account", "الحساب", "Compte"))
     val last = st.syncSteps.lastOrNull()
     Column(
         modifier.width(210.dp).background(Color(0xEE0C1B33), RoundedCornerShape(14.dp)).border(1.dp, Accent, RoundedCornerShape(14.dp)).padding(12.dp).testTag("sync_panel"),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Syncing / جاري المزامنة", color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(L2("Syncing", "جاري المزامنة", "Synchronisation"), color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         LinearProgressIndicator(color = Accent, modifier = Modifier.fillMaxWidth())
         for ((k, label) in all) {
             val started = st.syncSteps.contains(k)

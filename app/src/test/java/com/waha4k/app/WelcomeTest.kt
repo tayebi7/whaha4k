@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -91,7 +92,13 @@ class WelcomeTest {
         start()
         rule.onNodeWithTag("z_m3u").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("f_url").performTextInput("http://example.invalid/list.m3u")
+        rule.onNodeWithTag("f_url").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("f_edit").performTextInput("http://example.invalid/list.m3u")
+        rule.onNodeWithTag("editor_next").assertExists()
+        shot("04_editor_bar")
+        rule.onNodeWithTag("editor_bar").assertExists()
+        rule.onNodeWithTag("f_edit").performImeAction(); rule.waitForIdle()
+        rule.onNodeWithTag("f_edit").performImeAction(); rule.waitForIdle()
         shot("05_m3u_filled")
         rule.onNodeWithTag("btn_add").performClick()
         rule.waitForIdle()
@@ -205,8 +212,12 @@ class WelcomeTest {
     @Test fun playlist_manager() {
         start()
         rule.onNodeWithTag("z_m3u").performClick(); rule.waitForIdle()
-        rule.onNodeWithTag("f_name").performTextInput("Test One")
-        rule.onNodeWithTag("f_url").performTextInput("http://example.invalid/a.m3u")
+        rule.onNodeWithTag("f_name").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("f_edit").performTextInput("Test One")
+        rule.onNodeWithTag("editor_next").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("f_edit").performTextInput("http://example.invalid/a.m3u")
+        rule.onNodeWithTag("editor_next").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("editor_next").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("btn_add").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("t_playlists").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("pl_card_0").assertExists()

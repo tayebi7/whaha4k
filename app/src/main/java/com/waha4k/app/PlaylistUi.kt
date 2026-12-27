@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -56,45 +57,74 @@ private val Red = Color(0xFFFF6B6B)
 private val Green = Color(0xFF4CD964)
 
 @Composable
-private fun PlField(
-    label: String, tag: String, value: String, hint: String, onChange: (String) -> Unit, modifier: Modifier,
-    error: String = "", password: Boolean = false, keyboard: KeyboardOptions, actions: KeyboardActions
-) {
-    var foc by remember { mutableStateOf(false) }
-    var show by remember { mutableStateOf(false) }
+private fun PlField(label: String, tag: String, value: String, hint: String, onOpen: () -> Unit, modifier: Modifier, error: String = "", password: Boolean = false) {
     val shape = RoundedCornerShape(10.dp)
     val bad = error.isNotEmpty()
+    var foc by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 3.dp))
-        BasicTextField(
-            value, onChange, singleLine = true,
-            textStyle = TextStyle(color = White, fontSize = 14.sp), cursorBrush = SolidColor(Accent),
-            visualTransformation = if (password && !show) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = keyboard, keyboardActions = actions,
-            modifier = Modifier.fillMaxWidth().height(42.dp).onFocusChanged { foc = it.isFocused }.testTag(tag),
-            decorationBox = { inner ->
-                Row(
-                    Modifier.fillMaxSize().background(if (foc) Color(0x33FFFFFF) else Color(0x1AFFFFFF), shape)
-                        .border(if (foc || bad) 2.dp else 1.dp, if (bad) Red else if (foc) Accent else PEdge, shape)
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.weight(1f)) {
-                        if (value.isEmpty()) Text(hint, color = Color(0x669EB2C9), fontSize = 14.sp, maxLines = 1)
-                        inner()
-                    }
-                    if (password) {
-                        Icon(
+        Row(
+            Modifier.fillMaxWidth().height(42.dp).onFocusChanged { foc = it.isFocused }
+                .background(if (foc) Color(0x33FFFFFF) else Color(0x1AFFFFFF), shape)
+                .border(if (foc || bad) 2.dp else 1.dp, if (bad) Red else if (foc) Accent else PEdge, shape)
+                .clip(shape).clickable(onClick = onOpen).testTag(tag).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val shown = if (password) "•".repeat(value.length) else value
+            Text(
+                if (value.isEmpty()) hint else shown,
+                color = if (value.isEmpty()) Color(0x669EB2C9) else White, fontSize = 14.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.Default.Edit, null, tint = Muted, modifier = Modifier.size(16.dp))
+        }
+        if (bad) Text(error, color = Red, fontSize = 11.sp)
+    }
+}
+
+/** IBO-style editor: the field being edited is shown in a bar at the top of the screen, above the keyboard. */
+@Composable
+private fun EditorBar(
+    label: String, value: String, password: Boolean, keyboardType: KeyboardType, last: Boolean,
+    onChange: (String) -> Unit, onNext: () -> Unit, onClose: () -> Unit
+) {
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    var show by remember { mutableStateOf(false) }
+    var tfv by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length))) }
+    LaunchedEffect(Unit) { fr.requestFocus() }
+    Box(Modifier.fillMaxSize().background(Color(0xDD050B18)).clickable(onClick = onClose))
+    Column(
+        Modifier.fillMaxWidth().background(Color(0xFF0C1B33)).border(1.dp, Accent).padding(horizontal = 14.dp, vertical = 8.dp).testTag("editor_bar"),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(label, color = Gold, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val shape = RoundedCornerShape(10.dp)
+            BasicTextField(
+                tfv, { tfv = it; onChange(it.text) }, singleLine = true,
+                textStyle = TextStyle(color = White, fontSize = 18.sp), cursorBrush = SolidColor(Accent),
+                visualTransformation = if (password && !show) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = if (last) ImeAction.Done else ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { onNext() }, onDone = { onClose() }),
+                modifier = Modifier.weight(1f).height(48.dp).focusRequester(fr).testTag("f_edit"),
+                decorationBox = { inner ->
+                    Row(
+                        Modifier.fillMaxSize().background(Color(0x33FFFFFF), shape).border(2.dp, Accent, shape).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.weight(1f)) { inner() }
+                        if (password) Icon(
                             if (show) Icons.Default.VisibilityOff else Icons.Default.Visibility, null, tint = Muted,
-                            modifier = Modifier.size(20.dp).clickable { show = !show }.testTag(tag + "_eye")
+                            modifier = Modifier.size(22.dp).clickable { show = !show }
                         )
-                    } else {
-                        Icon(Icons.Default.Edit, null, tint = Muted, modifier = Modifier.size(16.dp))
                     }
                 }
-            }
-        )
-        if (bad) Text(error, color = Red, fontSize = 11.sp)
+            )
+            PlButton(
+                if (last) L2("Done", "تم", "OK") else L2("Next", "التالي", "Suivant"),
+                if (last) Icons.Default.Check else Icons.Default.ArrowForward, "editor_next", true, Modifier.width(110.dp), 48
+            ) { if (last) onClose() else onNext() }
+        }
     }
 }
 
@@ -226,6 +256,18 @@ fun AddPlaylistScreen(st: AppState) {
     var res by remember { mutableStateOf(listOf<Pair<String, String>>()) }
     var resErr by remember { mutableStateOf("") }
     var fileLabel by remember { mutableStateOf("") }
+    var editing2 by remember { mutableStateOf<String?>(null) }
+    val lName = L2("Playlist name", "اسم القائمة", "Nom de la liste")
+    val lUrl = if (mode == "m3u") L2("M3U link", "رابط M3U", "Lien M3U") else L2("Server URL", "رابط السيرفر", "URL du serveur")
+    val lPort = L2("Port", "المنفذ", "Port")
+    val lUser = L2("Username", "اسم المستخدم", "Utilisateur")
+    val lPass = L2("Password", "كلمة المرور", "Mot de passe")
+    val lEpg = L2("EPG link (optional)", "رابط EPG (اختياري)", "Lien EPG (optionnel)")
+    val keys = if (mode == "xtream") listOf("f_name", "f_url", "f_port", "f_user", "f_pass") else listOf("f_name", "f_url", "f_epg")
+    fun valueOf(k: String) = when (k) { "f_name" -> name; "f_url" -> url; "f_port" -> port; "f_user" -> user; "f_pass" -> pass; else -> epg }
+    fun setValue(k: String, v: String) { when (k) { "f_name" -> name = v; "f_url" -> url = v; "f_port" -> port = v; "f_user" -> user = v; "f_pass" -> pass = v; else -> epg = v } }
+    fun labelOf(k: String) = when (k) { "f_name" -> lName; "f_url" -> lUrl; "f_port" -> lPort; "f_user" -> lUser; "f_pass" -> lPass; else -> lEpg }
+    fun kbOf(k: String) = when (k) { "f_url", "f_epg" -> KeyboardType.Uri; "f_port" -> KeyboardType.Number; "f_pass" -> KeyboardType.Password; else -> KeyboardType.Text }
     val next = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) })
     val REQ = L2("Required", "مطلوب", "Obligatoire")
     val badLink = L2("Invalid link", "رابط غير صالح", "Lien invalide")
@@ -325,7 +367,8 @@ fun AddPlaylistScreen(st: AppState) {
 
     val title = L2("Add playlist", "إضافة قائمة تشغيل", "Ajouter une liste")
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(Modifier.fillMaxSize().imePadding()) {
+        Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
             PlTopBar(title) { leave() }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 8.dp),
@@ -353,40 +396,22 @@ fun AddPlaylistScreen(st: AppState) {
                             epg = m["epg"] ?: ""
                         }
                     } else {
+                        val hints = mapOf("f_name" to "My Playlist", "f_url" to (if (mode == "m3u") "http://example.com/playlist.m3u" else "http://server.com"),
+                            "f_port" to "8080", "f_user" to "username", "f_pass" to "password", "f_epg" to "http://example.com/epg.xml")
+                        @Composable
+                        fun F(k: String, m: Modifier) = PlField(labelOf(k), k, valueOf(k), hints[k] ?: "", { editing2 = k }, m, errs[k] ?: "", k == "f_pass")
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PlField(
-                                L2("Playlist name", "اسم القائمة", "Nom de la liste"), "f_name", name, "My Playlist", { name = it }, Modifier.weight(1f),
-                                keyboard = KeyboardOptions(imeAction = ImeAction.Next), actions = next
-                            )
-                            PlField(
-                                if (mode == "m3u") L2("M3U link", "رابط M3U", "Lien M3U") else L2("Server URL", "رابط السيرفر", "URL du serveur"), "f_url", url,
-                                if (mode == "m3u") "http://example.com/playlist.m3u" else "http://server.com", { url = it }, Modifier.weight(1f),
-                                error = errs["f_url"] ?: "",
-                                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next), actions = next
-                            )
+                            F("f_name", Modifier.weight(1f))
+                            F("f_url", Modifier.weight(1f))
                         }
                         if (mode == "xtream") {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PlField(
-                                    L2("Port", "المنفذ", "Port"), "f_port", port, "8080", { port = it }, Modifier.weight(1f), error = errs["f_port"] ?: "",
-                                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next), actions = next
-                                )
-                                PlField(
-                                    L2("Username", "اسم المستخدم", "Utilisateur"), "f_user", user, "username", { user = it }, Modifier.weight(1f), error = errs["f_user"] ?: "",
-                                    keyboard = KeyboardOptions(imeAction = ImeAction.Next), actions = next
-                                )
+                                F("f_port", Modifier.weight(1f))
+                                F("f_user", Modifier.weight(1f))
                             }
-                            PlField(
-                                L2("Password", "كلمة المرور", "Mot de passe"), "f_pass", pass, "password", { pass = it }, Modifier.fillMaxWidth(), error = errs["f_pass"] ?: "", password = true,
-                                keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                                actions = KeyboardActions(onDone = { save() })
-                            )
+                            F("f_pass", Modifier.fillMaxWidth())
                         } else {
-                            PlField(
-                                L2("EPG link (optional)", "رابط EPG (اختياري)", "Lien EPG (optionnel)"), "f_epg", epg, "http://example.com/epg.xml", { epg = it }, Modifier.fillMaxWidth(),
-                                keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                                actions = KeyboardActions(onDone = { focus.clearFocus() })
-                            )
+                            F("f_epg", Modifier.fillMaxWidth())
                             PlButton(
                                 if (fileLabel.isEmpty()) L2("Choose file (.m3u .m3u8 .xml)", "اختيار ملف (.m3u .m3u8 .xml)", "Choisir un fichier") else fileLabel,
                                 Icons.Default.UploadFile, "btn_file", false, Modifier.fillMaxWidth()
@@ -428,6 +453,20 @@ fun AddPlaylistScreen(st: AppState) {
                 }
                 PlButton(L2("Cancel", "إلغاء", "Annuler"), Icons.Default.Close, "btn_cancel", false, Modifier.weight(1f)) { leave() }
             }
+        }
+        val ek = editing2
+        if (ek != null && ek in keys) {
+            val idx = keys.indexOf(ek)
+            key(ek) {
+                Box(Modifier.fillMaxSize()) {
+                    EditorBar(
+                        labelOf(ek), valueOf(ek), ek == "f_pass", kbOf(ek), idx == keys.lastIndex,
+                        { setValue(ek, it); errs = errs - ek },
+                        { editing2 = keys[idx + 1] }, { editing2 = null }
+                    )
+                }
+            }
+        }
         }
     }
 }

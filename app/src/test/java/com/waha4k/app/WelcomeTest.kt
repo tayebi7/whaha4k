@@ -178,4 +178,45 @@ class WelcomeTest {
         rule.onNodeWithTag("t_settings").performClick(); rule.waitForIdle()
         shot("24_demo_settings")
     }
+
+    @Test fun login_xtream_layout_and_validation() {
+        start()
+        rule.onNodeWithTag("z_xtream").performClick(); rule.waitForIdle()
+        for (t in listOf("f_name", "f_url", "f_port", "f_user", "f_pass", "btn_add", "btn_test", "btn_cancel", "tab_qr")) rule.onNodeWithTag(t).assertExists()
+        rule.onNodeWithTag("btn_add").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("f_url").assertExists()
+        shot("30_xtream_validation")
+    }
+
+    @Test fun login_m3u_layout() {
+        start()
+        rule.onNodeWithTag("z_m3u").performClick(); rule.waitForIdle()
+        for (t in listOf("f_name", "f_url", "f_epg", "btn_file", "btn_test", "btn_add")) rule.onNodeWithTag(t).assertExists()
+        shot("31_m3u_layout")
+    }
+
+    @Test fun login_qr_tab() {
+        start()
+        rule.onNodeWithTag("z_m3u").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("tab_qr").performClick(); rule.waitForIdle()
+        shot("32_qr_tab")
+    }
+
+    @Test fun playlist_manager() {
+        start()
+        rule.onNodeWithTag("z_m3u").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("f_name").performTextInput("Test One")
+        rule.onNodeWithTag("f_url").performTextInput("http://example.invalid/a.m3u")
+        rule.onNodeWithTag("btn_add").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("t_playlists").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("pl_card_0").assertExists()
+        rule.onNodeWithTag("pl_active_0").assertExists()
+        shot("33_manager")
+        rule.onNodeWithTag("pl_edit_0").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("f_url").assertExists()
+        shot("34_edit")
+        rule.onNodeWithTag("btn_cancel").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("pl_del_0").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("pl_del_ok").performClick(); rule.waitForIdle()
+    }
 }

@@ -36,6 +36,9 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     var query by mutableStateOf("")
     var loginMode by mutableStateOf("xtream")
     var demo by mutableStateOf(false)
+    var editId by mutableStateOf<String?>(null)
+    var syncing by mutableStateOf(false)
+    val syncSteps = mutableStateListOf<String>()
     val prefs = mutableStateMapOf<String, String>()
     fun pref(k: String, d: String): String = prefs[k] ?: store.pref(k, d)
     fun setPref(k: String, v: String) { prefs[k] = v; store.setPref(k, v) }
@@ -85,16 +88,40 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
         epgCache.clear()
         loading = true
         error = null
+        syncSteps.clear()
+        syncing = true
         job = scope.launch {
             try {
-                catalog = Repo.load(p)
+                catalog = Repo.load(p) { syncSteps.add(it) }
+                var exp = p.expires
+                if (p.type == "xtream") {
+                    syncSteps.add("epg")
+                    try {
+                        exp = Repo.account(p).firstOrNull { it.first == "expires" }?.second ?: exp
+                    } catch (e: Exception) {
+                    }
+                }
+                patch(p.id) { it.copy(lastSync = System.currentTimeMillis(), expires = exp) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 catalog = null
                 error = e.message ?: e.toString()
             }
             loading = false
+            syncing = false
         }
+    }
+
+    fun patch(id: String, f: (Playlist) -> Playlist) {
+        val l = playlists.map { if (it.id == id) f(it) else it }
+        playlists = l
+        store.savePlaylists(l)
+    }
+
+    fun updatePlaylist(p: Playlist) {
+        patch(p.id) { p }
+        editId = null
+        if (p.id == activeId) reload()
     }
 
     fun addPlaylist(p: Playlist) {

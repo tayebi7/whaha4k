@@ -35,8 +35,13 @@ data class Playlist(
     val type: String, // "xtream" or "m3u"
     val server: String,
     val user: String,
-    val pass: String
+    val pass: String,
+    val epg: String = "",
+    val expires: String = "",
+    val lastSync: Long = 0L
 )
+
+data class XInfo(val status: String, val expires: String, val active: String, val max: String)
 
 data class Catalog(val live: List<Item>, val movies: List<Item>, val series: List<Item>)
 data class Episode(val title: String, val url: String, val season: Int)
@@ -50,8 +55,46 @@ object Repo {
 
     private fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
+    /** Adds http://, strips trailing slashes / player_api.php and appends the port when the host has none. */
+    fun normalizeServer(raw: String, port: String = ""): String {
+        var s = raw.trim()
+        if (s.startsWith("file:")) return s
+        if (!s.startsWith("http://", true) && !s.startsWith("https://", true)) s = "http://" + s
+        s = s.trimEnd('/')
+        if (s.endsWith("/player_api.php")) s = s.removeSuffix("/player_api.php").trimEnd('/')
+        val p = port.trim()
+        if (p.isNotEmpty() && p.all { it.isDigit() }) {
+            val host = s.substringAfter("://").substringBefore('/')
+            if (!host.contains(':')) {
+                val rest = s.substringAfter("://").removePrefix(host)
+                s = s.substringBefore("://") + "://" + host + ":" + p + rest
+            }
+        }
+        return s
+    }
+
+    suspend fun testXtream(server: String, user: String, pass: String): XInfo = withContext(Dispatchers.IO) {
+        val api = base(server) + "/player_api.php?username=" + enc(user.trim()) + "&password=" + enc(pass.trim())
+        val j = try {
+            JSONObject(getText(api))
+        } catch (e: IOException) {
+            throw e
+        } catch (e: Exception) {
+            throw IOException("Invalid server response")
+        }
+        val ui = j.optJSONObject("user_info") ?: throw IOException("Invalid server response")
+        if (ui.str("auth") == "0") throw IOException("Wrong username or password")
+        val exp = ui.str("exp_date").toLongOrNull()
+        XInfo(
+            ui.str("status"),
+            if (exp == null) "" else java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(exp * 1000)),
+            ui.str("active_cons"), ui.str("max_connections")
+        )
+    }
+
     private fun base(server: String): String {
         var s = server.trim()
+        if (s.startsWith("file:")) return s
         if (!s.startsWith("http://") && !s.startsWith("https://")) s = "http://" + s
         return s.trimEnd('/')
     }
@@ -108,11 +151,11 @@ object Repo {
         return m
     }
 
-    suspend fun load(p: Playlist): Catalog = withContext(Dispatchers.IO) {
-        if (p.type == "m3u") loadM3u(p) else loadXtream(p)
+    suspend fun load(p: Playlist, onStep: (String) -> Unit = {}): Catalog = withContext(Dispatchers.IO) {
+        if (p.type == "m3u") loadM3u(p, onStep) else loadXtream(p, onStep)
     }
 
-    private fun loadXtream(p: Playlist): Catalog {
+    private fun loadXtream(p: Playlist, onStep: (String) -> Unit): Catalog {
         val base = base(p.server)
         val u = p.user.trim()
         val pw = p.pass.trim()
@@ -127,7 +170,9 @@ object Repo {
         val ui = auth.optJSONObject("user_info") ?: throw IOException("Invalid server response")
         if (ui.str("auth") == "0") throw IOException("Wrong username or password")
 
+        onStep("bouquets")
         val liveCats = cats(api + "&action=get_live_categories")
+        onStep("channels")
         val live = ArrayList<Item>()
         val la = arr(api + "&action=get_live_streams")
         for (i in 0 until la.length()) {
@@ -143,6 +188,7 @@ object Repo {
             )
         }
 
+        onStep("movies")
         val vodCats = cats(api + "&action=get_vod_categories")
         val movies = ArrayList<Item>()
         val va = arr(api + "&action=get_vod_streams")
@@ -161,6 +207,7 @@ object Repo {
             )
         }
 
+        onStep("series")
         val serCats = cats(api + "&action=get_series_categories")
         val series = ArrayList<Item>()
         val sa = arr(api + "&action=get_series")
@@ -179,7 +226,12 @@ object Repo {
         return Catalog(live, movies, series)
     }
 
-    private fun loadM3u(p: Playlist): Catalog {
+    private fun loadM3u(p: Playlist, onStep: (String) -> Unit): Catalog {
+        onStep("channels")
+        if (p.server.startsWith("file:")) {
+            val f = java.io.File(java.net.URI(p.server))
+            f.bufferedReader(Charsets.UTF_8).use { return parseM3u(it) }
+        }
         val c = connect(base(p.server))
         try {
             c.inputStream.bufferedReader(Charsets.UTF_8).use { return parseM3u(it) }
@@ -342,6 +394,19 @@ object Repo {
 class Store(ctx: Context) {
     private val sp = ctx.getSharedPreferences("waha4k", Context.MODE_PRIVATE)
 
+    /** Credentials live in EncryptedSharedPreferences (Android Keystore); falls back to plain prefs if the Keystore is unavailable. */
+    private val secure: android.content.SharedPreferences = try {
+        val key = androidx.security.crypto.MasterKey.Builder(ctx)
+            .setKeyScheme(androidx.security.crypto.MasterKey.KeyScheme.AES256_GCM).build()
+        androidx.security.crypto.EncryptedSharedPreferences.create(
+            ctx, "waha4k_secure", key,
+            androidx.security.crypto.EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            androidx.security.crypto.EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+        )
+    } catch (e: Throwable) {
+        sp
+    }
+
     fun pref(k: String, d: String): String = sp.getString("pref_" + k, d) ?: d
     fun setPref(k: String, v: String) { sp.edit().putString("pref_" + k, v).apply() }
 
@@ -360,13 +425,22 @@ class Store(ctx: Context) {
     fun playlists(): List<Playlist> {
         val out = ArrayList<Playlist>()
         try {
-            val a = JSONArray(sp.getString("playlists", "[]") ?: "[]")
+            var raw = secure.getString("playlists", null)
+            if (raw == null) {
+                raw = sp.getString("playlists", null)
+                if (raw != null && secure !== sp) {
+                    secure.edit().putString("playlists", raw).apply()
+                    sp.edit().remove("playlists").apply()
+                }
+            }
+            val a = JSONArray(raw ?: "[]")
             for (i in 0 until a.length()) {
                 val o = a.getJSONObject(i)
                 out.add(
                     Playlist(
                         o.optString("id"), o.optString("name"), o.optString("type"),
-                        o.optString("server"), o.optString("user"), o.optString("pass")
+                        o.optString("server"), o.optString("user"), o.optString("pass"),
+                        o.optString("epg"), o.optString("expires"), o.optLong("lastSync", 0L)
                     )
                 )
             }
@@ -385,9 +459,12 @@ class Store(ctx: Context) {
             o.put("server", p.server)
             o.put("user", p.user)
             o.put("pass", p.pass)
+            o.put("epg", p.epg)
+            o.put("expires", p.expires)
+            o.put("lastSync", p.lastSync)
             a.put(o)
         }
-        sp.edit().putString("playlists", a.toString()).apply()
+        secure.edit().putString("playlists", a.toString()).apply()
     }
 
     fun favorites(): Set<String> = HashSet(sp.getStringSet("favs", emptySet()) ?: emptySet())

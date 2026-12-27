@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.*
@@ -45,12 +46,13 @@ fun WahaApp() {
         LocalLayoutDirection provides (if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)
     ) {
         val bgBrush = Brush.verticalGradient(listOf(Color(0xFF0A1D35), Bg))
+        Box(Modifier.fillMaxSize()) {
         if (st.page == Page.PLAYER) {
             Box(Modifier.fillMaxSize().background(Bg)) { PlayerScreen(st) }
         } else if (st.page == Page.WELCOME) {
             Box(Modifier.fillMaxSize().background(Bg)) { WelcomeScreen(st) }
         } else if (st.page == Page.LOGIN) {
-            Box(Modifier.fillMaxSize().background(IboBg).systemBarsPadding().padding(12.dp)) {
+            Box(Modifier.fillMaxSize().background(PlBg).systemBarsPadding().padding(horizontal = 12.dp)) {
                 AddPlaylistScreen(st)
             }
         } else {
@@ -75,6 +77,8 @@ fun WahaApp() {
                     }
                 }
             }
+        }
+        SyncPanel(st, Modifier.align(Alignment.BottomEnd).systemBarsPadding().padding(12.dp))
         }
     }
 }

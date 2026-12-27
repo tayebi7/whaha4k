@@ -370,34 +370,6 @@ fun LanguageScreen(st: AppState) {
 }
 
 @Composable
-fun PlaylistsScreen(st: AppState) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(2.dp)) {
-        SectionTitle(T("playlists"))
-        for (p in st.playlists) {
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(Panel)
-                    .clickable { st.setActive(p.id); st.root(Page.HOME) }.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(if (p.id == st.active?.id) Icons.Default.CheckCircle else Icons.Default.PlaylistPlay, null, tint = Accent)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(p.name, color = White, fontWeight = FontWeight.SemiBold)
-                    Text(p.type.uppercase() + "  " + p.server, color = Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(onClick = { st.deletePlaylist(p.id) }) { Icon(Icons.Default.Delete, null, tint = Color(0xFFFF6B6B)) }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Button(onClick = { st.go(Page.WELCOME) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(6.dp))
-            Text(T("add_playlist"))
-        }
-    }
-}
-
-@Composable
 fun AccountScreen(st: AppState) {
     val p = st.active
     if (p == null) {

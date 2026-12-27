@@ -416,7 +416,7 @@ fun AddPlaylistScreen(st: AppState) {
                 Spacer(Modifier.height(4.dp))
             }
             Row(
-                Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally).fillMaxWidth().padding(top = 6.dp),
+                Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally).fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (mode != "qr") {

@@ -315,7 +315,7 @@ fun AddPlaylistScreen(st: AppState) {
         }
     }
 
-    val title = if (mode == "m3u") "M3U • إضافة قائمة تشغيل M3U" else if (mode == "xtream") "Xtream • إضافة قائمة Xtream Codes" else "QR Remote • الريموت عبر الهاتف"
+    val title = if (mode == "m3u") "إضافة قائمة تشغيل M3U" else if (mode == "xtream") "إضافة قائمة Xtream Codes" else "QR Remote • الريموت عبر الهاتف"
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(Modifier.fillMaxSize().imePadding()) {
             PlTopBar(title) { leave() }
@@ -417,17 +417,22 @@ fun AddPlaylistScreen(st: AppState) {
                                 }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            PlButton("إضافة القائمة / ADD PLAYLIST", Icons.Default.PlayArrow, "btn_add", true, Modifier.weight(1.5f)) { save() }
-                            PlButton(
-                                if (mode == "xtream") "Test & Connect / اختبار" else "Parse & Preview / معاينة",
-                                Icons.Default.NetworkCheck, "btn_test", false, Modifier.weight(1.2f)
-                            ) { test() }
-                            PlButton("إلغاء / CANCEL", Icons.Default.Close, "btn_cancel", false, Modifier.weight(1f)) { leave() }
-                        }
                     }
                 }
                 Spacer(Modifier.height(4.dp))
+            }
+            Row(
+                Modifier.widthIn(max = 640.dp).align(Alignment.CenterHorizontally).fillMaxWidth().padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (mode != "qr") {
+                    PlButton("إضافة القائمة / ADD PLAYLIST", Icons.Default.PlayArrow, "btn_add", true, Modifier.weight(1.5f)) { save() }
+                    PlButton(
+                        if (mode == "xtream") "Test & Connect / اختبار" else "Parse & Preview / معاينة",
+                        Icons.Default.NetworkCheck, "btn_test", false, Modifier.weight(1.2f)
+                    ) { test() }
+                }
+                PlButton("إلغاء / CANCEL", Icons.Default.Close, "btn_cancel", false, Modifier.weight(1f)) { leave() }
             }
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically

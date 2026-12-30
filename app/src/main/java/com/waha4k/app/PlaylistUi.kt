@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -51,32 +52,62 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val PlBg = Brush.verticalGradient(listOf(Color(0xFF0A2447), Bg))
+val PlBg = Brush.verticalGradient(listOf(Color(0xFF0B2A52), Color(0xFF071530), Bg))
+
+/** Dark navy backdrop with flowing gold / cyan light curves and dune silhouettes, as in the reference mockup. */
+fun Modifier.plBackdrop(): Modifier = this.background(PlBg).drawBehind {
+    val w = size.width
+    val h = size.height
+    fun curve(c: Color, y0: Float, y1: Float, y2: Float, sw: Float) {
+        val p = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, h * y0)
+            cubicTo(w * 0.3f, h * y1, w * 0.6f, h * y2, w, h * y0)
+        }
+        drawPath(p, Brush.horizontalGradient(listOf(Color.Transparent, c, Color.Transparent)), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+    }
+    curve(Color(0xAA1EA7FF), 0.30f, 0.05f, 0.55f, 5f)
+    curve(Color(0xAAF5B82E), 0.38f, 0.15f, 0.62f, 3f)
+    curve(Color(0x661EA7FF), 0.80f, 0.60f, 1.00f, 4f)
+    curve(Color(0x88F5B82E), 0.86f, 0.70f, 1.02f, 2.5f)
+    fun dune(a: Float, b: Float, c: Float, col: Color) {
+        val p = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, h)
+            lineTo(0f, h * a)
+            cubicTo(w * 0.25f, h * b, w * 0.55f, h * c, w, h * a)
+            lineTo(w, h)
+            close()
+        }
+        drawPath(p, col)
+    }
+    dune(0.88f, 0.78f, 0.95f, Color(0x66081A38))
+    dune(0.94f, 0.86f, 1.00f, Color(0x99050F26))
+}
 private val PEdge = Color(0x44FFFFFF)
 private val Red = Color(0xFFFF6B6B)
 private val Green = Color(0xFF4CD964)
 
 @Composable
-private fun PlField(label: String, tag: String, value: String, hint: String, onOpen: () -> Unit, modifier: Modifier, error: String = "", password: Boolean = false) {
+private fun PlField(label: String, tag: String, value: String, hint: String, onOpen: () -> Unit, modifier: Modifier, error: String = "", password: Boolean = false, lead: ImageVector = Icons.Default.Edit) {
     val shape = RoundedCornerShape(10.dp)
     val bad = error.isNotEmpty()
     var foc by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 3.dp))
         Row(
-            Modifier.fillMaxWidth().height(42.dp).onFocusChanged { foc = it.isFocused }
-                .background(if (foc) Color(0x33FFFFFF) else Color(0x1AFFFFFF), shape)
+            Modifier.fillMaxWidth().height(48.dp).onFocusChanged { foc = it.isFocused }
+                .background(if (foc) Color(0x33FFFFFF) else Color(0x14FFFFFF), shape)
                 .border(if (foc || bad) 2.dp else 1.dp, if (bad) Red else if (foc) Accent else PEdge, shape)
                 .clip(shape).clickable(onClick = onOpen).testTag(tag).padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             val shown = if (password) "•".repeat(value.length) else value
+            Icon(lead, null, tint = if (foc) Accent else Muted, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 if (value.isEmpty()) hint else shown,
                 color = if (value.isEmpty()) Color(0x669EB2C9) else White, fontSize = 14.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
-            Icon(Icons.Default.Edit, null, tint = Muted, modifier = Modifier.size(16.dp))
         }
         if (bad) Text(error, color = Red, fontSize = 11.sp)
     }
@@ -129,7 +160,7 @@ private fun EditorBar(
 }
 
 @Composable
-private fun PlButton(text: String, icon: ImageVector, tag: String, primary: Boolean, modifier: Modifier, height: Int = 42, onClick: () -> Unit) {
+private fun PlButton(text: String, icon: ImageVector, tag: String, primary: Boolean, modifier: Modifier, height: Int = 48, onClick: () -> Unit) {
     var foc by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
     val fill: Brush = if (primary) Brush.horizontalGradient(listOf(Gold, Color(0xFFD99A1C))) else SolidColor(Color(0x22FFFFFF))
@@ -146,7 +177,7 @@ private fun PlButton(text: String, icon: ImageVector, tag: String, primary: Bool
 }
 
 @Composable
-private fun PlTopBar(title: String, onBack: () -> Unit) {
+private fun PlTopBar(onBack: () -> Unit) {
     val time = remember { SimpleDateFormat("HH:mm", Locale.US).format(Date()) }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().height(50.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -159,8 +190,7 @@ private fun PlTopBar(title: String, onBack: () -> Unit) {
                     Text("LIVE TV", color = Accent, fontSize = 9.sp)
                 }
             }
-            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(30.dp).background(PEdge))
-            Text(title, color = White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
             Text(time, color = White, fontSize = 12.sp)
             Spacer(Modifier.width(8.dp))
             Icon(Icons.Default.Wifi, null, tint = White, modifier = Modifier.size(16.dp))
@@ -188,6 +218,22 @@ private fun Chip(label: String, selected: Boolean, tag: String, icon: ImageVecto
         Icon(icon, null, tint = if (selected) Gold else Muted, modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(label, color = if (selected) Gold else White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun Seg(label: String, selected: Boolean, tag: String, modifier: Modifier, onClick: () -> Unit) {
+    var foc by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(11.dp)
+    Box(
+        modifier.height(38.dp).onFocusChanged { foc = it.isFocused }
+            .border(if (foc) 3.dp else 0.dp, if (foc) Accent else Color.Transparent, shape)
+            .clip(shape)
+            .background(if (selected) Brush.horizontalGradient(listOf(Color(0xFFF5B82E), Color(0xFFD99A1C))) else SolidColor(Color.Transparent))
+            .clickable(onClick = onClick).testTag(tag),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = if (selected) Bg else White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -369,21 +415,40 @@ fun AddPlaylistScreen(st: AppState) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            PlTopBar(title) { leave() }
+            PlTopBar { leave() }
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("Xtream Codes", mode == "xtream", "tab_xtream", Icons.Default.Dns) { mode = "xtream"; res = emptyList(); resErr = "" }
-                    Chip("M3U", mode == "m3u", "tab_m3u", Icons.Default.Description) { mode = "m3u"; res = emptyList(); resErr = "" }
-                    Chip(L2("Phone / QR", "الهاتف / QR", "Téléphone / QR"), mode == "qr", "tab_qr", Icons.Default.QrCode2) { mode = "qr"; res = emptyList(); resErr = "" }
-                }
                 Column(
-                    Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x99081528))
-                        .border(1.dp, PEdge, RoundedCornerShape(18.dp)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF), Color(0x22081528))))
+                        .border(1.5.dp, Brush.linearGradient(listOf(Color(0xAA1EA7FF), Color(0x22FFFFFF), Color(0x88F5B82E))), RoundedCornerShape(24.dp))
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp))
+                                .background(Brush.linearGradient(listOf(Color(0xFF1EA7FF), Color(0xFF0B4F99)))),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(if (mode == "xtream") Icons.Default.Dns else if (mode == "m3u") Icons.Default.Description else Icons.Default.QrCode2, null, tint = White, modifier = Modifier.size(26.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(title, color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Text(L2("Enter your playlist details", "أدخل بيانات قائمتك", "Entrez les informations de votre liste"), color = Muted, fontSize = 12.sp)
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x33081528)).padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Seg("Xtream Codes", mode == "xtream", "tab_xtream", Modifier.weight(1f)) { mode = "xtream"; res = emptyList(); resErr = "" }
+                        Seg("M3U", mode == "m3u", "tab_m3u", Modifier.weight(1f)) { mode = "m3u"; res = emptyList(); resErr = "" }
+                        Seg(L2("Phone / QR", "الهاتف / QR", "Téléphone / QR"), mode == "qr", "tab_qr", Modifier.weight(1f)) { mode = "qr"; res = emptyList(); resErr = "" }
+                    }
                     if (mode == "qr") {
                         QrPane { m ->
                             val t = if (m["type"] == "m3u") "m3u" else "xtream"
@@ -399,7 +464,13 @@ fun AddPlaylistScreen(st: AppState) {
                         val hints = mapOf("f_name" to "My Playlist", "f_url" to (if (mode == "m3u") "http://example.com/playlist.m3u" else "http://server.com"),
                             "f_port" to "8080", "f_user" to "username", "f_pass" to "password", "f_epg" to "http://example.com/epg.xml")
                         @Composable
-                        fun F(k: String, m: Modifier) = PlField(labelOf(k), k, valueOf(k), hints[k] ?: "", { editing2 = k }, m, errs[k] ?: "", k == "f_pass")
+                        fun F(k: String, m: Modifier) = PlField(
+                            labelOf(k), k, valueOf(k), hints[k] ?: "", { editing2 = k }, m, errs[k] ?: "", k == "f_pass",
+                            when (k) {
+                                "f_name" -> Icons.Default.Label; "f_url" -> Icons.Default.Link; "f_port" -> Icons.Default.Numbers
+                                "f_user" -> Icons.Default.Person; "f_pass" -> Icons.Default.Lock; else -> Icons.Default.Schedule
+                            }
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             F("f_name", Modifier.weight(1f))
                             F("f_url", Modifier.weight(1f))

@@ -52,7 +52,7 @@ fun WahaApp() {
         } else if (st.page == Page.WELCOME) {
             Box(Modifier.fillMaxSize().background(Bg)) { WelcomeScreen(st) }
         } else if (st.page == Page.LOGIN) {
-            Box(Modifier.fillMaxSize().background(PlBg).systemBarsPadding().padding(horizontal = 12.dp)) {
+            Box(Modifier.fillMaxSize().plBackdrop().systemBarsPadding().padding(horizontal = 12.dp)) {
                 AddPlaylistScreen(st)
             }
         } else {

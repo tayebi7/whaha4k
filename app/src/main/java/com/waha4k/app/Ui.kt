@@ -330,8 +330,18 @@ fun SettingsScreen(st: AppState) {
             cycle("auto_epg", "1", listOf("1", "0"))
         }
         SettingsRow(L2("Buffer size", "حجم التخزين المؤقت", "Taille du tampon"),
-            when (st.pref("buffer", "normal")) { "small" -> L2("Small", "صغير", "Petit"); "large" -> L2("Large", "كبير", "Grand"); else -> L2("Normal", "عادي", "Normal") }, Icons.Default.Memory) {
-            cycle("buffer", "normal", listOf("small", "normal", "large"))
+            when (st.pref("buffer", "normal")) {
+                "low" -> L2("Low latency", "زمن استجابة منخفض", "Faible latence"); "small" -> L2("Small", "صغير", "Petit")
+                "large" -> L2("Large", "كبير", "Grand"); "anti" -> L2("Anti-freeze", "مانع التقطيع", "Anti-saccades"); else -> L2("Normal", "عادي", "Normal")
+            }, Icons.Default.Memory) {
+            cycle("buffer", "normal", listOf("low", "small", "normal", "large", "anti"))
+        }
+        SettingsRow(L2("Video aspect", "أبعاد الفيديو", "Format vidéo"),
+            when (st.pref("aspect", "fit")) { "fill" -> L2("Fill", "ملء الشاشة", "Remplir"); "zoom" -> L2("Zoom", "تكبير", "Zoom"); else -> L2("Fit", "ملائم", "Ajuster") }, Icons.Default.AspectRatio) {
+            cycle("aspect", "fit", listOf("fit", "fill", "zoom"))
+        }
+        SettingsRow(L2("Auto reconnect", "إعادة الاتصال تلقائياً", "Reconnexion auto"), onOff(st.pref("reconnect", "1")), Icons.Default.Sync) {
+            cycle("reconnect", "1", listOf("1", "0"))
         }
         SettingsRow(L2("Hardware acceleration", "تسريع العتاد", "Accélération matérielle"), L2("Automatic (ExoPlayer)", "تلقائي (ExoPlayer)", "Automatique (ExoPlayer)"), Icons.Default.Speed) {}
         SettingsRow(L2("Update playlist on startup", "تحديث القائمة عند التشغيل", "Mettre à jour au démarrage"), L2("Always on", "دائماً", "Toujours"), Icons.Default.Refresh) {}

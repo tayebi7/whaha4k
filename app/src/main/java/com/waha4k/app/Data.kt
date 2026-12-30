@@ -247,6 +247,7 @@ object Repo {
         var name = ""
         var logo = ""
         var group = ""
+        var tvgId = ""
         var pending = false
         var line = r.readLine()
         while (line != null) {
@@ -258,6 +259,7 @@ object Repo {
                 val attrs = HashMap<String, String>()
                 for (m in ATTR.findAll(l)) attrs[m.groupValues[1].lowercase()] = m.groupValues[2]
                 logo = attrs["tvg-logo"] ?: ""
+                tvgId = attrs["tvg-id"] ?: ""
                 group = attrs["group-title"] ?: ""
                 if (name.isEmpty()) name = attrs["tvg-name"] ?: ""
             } else if (l.isNotEmpty() && !l.startsWith("#")) {
@@ -267,7 +269,7 @@ object Repo {
                     else if (low.contains("/series/")) Kind.SERIES else Kind.LIVE
                     val item = Item(
                         kind.name + "|" + l, if (name.isEmpty()) l else name, logo,
-                        if (group.isEmpty()) "Other" else group, kind, l
+                        if (group.isEmpty()) "Other" else group, kind, l, epgId = tvgId
                     )
                     when (kind) {
                         Kind.LIVE -> live.add(item)
@@ -348,6 +350,22 @@ object Repo {
         String(Base64.decode(s, Base64.DEFAULT), Charsets.UTF_8)
     } catch (ex: Exception) {
         s
+    }
+
+    /** Downloads and parses the playlist's XMLTV guide (http(s) link or a local file picked by the user). */
+    suspend fun xmltv(p: Playlist): Map<String, List<Prog>> = withContext(Dispatchers.IO) {
+        val u = p.epg.trim()
+        val now = System.currentTimeMillis() / 1000L
+        if (u.startsWith("file:")) {
+            java.io.File(java.net.URI(u)).inputStream().use { Xmltv.parse(it, now) }
+        } else {
+            val c = connect(base(u))
+            try {
+                c.inputStream.use { Xmltv.parse(it, now) }
+            } finally {
+                c.disconnect()
+            }
+        }
     }
 
     suspend fun epg(p: Playlist, streamId: String, limit: Int = 8): List<Prog> = withContext(Dispatchers.IO) {

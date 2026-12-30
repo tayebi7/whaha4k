@@ -42,12 +42,15 @@ fun VideoSurface(
     modifier: Modifier,
     controller: Boolean,
     onPlayer: (Player) -> Unit = {},
+    resume: Boolean = false,
     onError: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val exo = remember {
         val sp = ctx.getSharedPreferences("waha4k", android.content.Context.MODE_PRIVATE)
         val lc = when (sp.getString("pref_buffer", "normal")) {
+            "low" -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(2500, 15000, 1000, 1000).build()
+            "anti" -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000, 90000, 5000, 5000).build()
             "small" -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(2000, 10000, 1000, 2000).build()
             "large" -> androidx.media3.exoplayer.DefaultLoadControl.Builder().setBufferDurationsMs(30000, 120000, 2500, 5000).build()
             else -> androidx.media3.exoplayer.DefaultLoadControl.Builder().build()
@@ -62,19 +65,47 @@ fun VideoSurface(
         player
     }
     val cb by rememberUpdatedState(onError)
-    DisposableEffect(Unit) { onDispose { exo.release() } }
+    val prefs = remember { ctx.getSharedPreferences("waha4k", android.content.Context.MODE_PRIVATE) }
+    val posKey = "pos_" + url.hashCode()
+    DisposableEffect(Unit) {
+        onDispose {
+            if (resume) {
+                val d = exo.duration
+                val pos = exo.currentPosition
+                if (!exo.isCurrentMediaItemLive && d != C.TIME_UNSET && d > 120_000L) {
+                    if (pos < 10_000L || pos > d - 30_000L) prefs.edit().remove(posKey).apply()
+                    else prefs.edit().putLong(posKey, pos).apply()
+                }
+            }
+            exo.release()
+        }
+    }
     DisposableEffect(exo) {
+        val handler = android.os.Handler(exo.applicationLooper)
+        var retries = 0
+        var played = false
+        val reconnect = prefs.getString("pref_reconnect", "1") != "0"
         val l = object : Player.Listener {
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_READY) { played = true; retries = 0 }
+            }
             override fun onPlayerError(error: PlaybackException) {
-                cb(error.errorCodeName)
+                val net = error.errorCode in 2000..2999 || error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW
+                if (reconnect && played && net && retries < 3) {
+                    retries++
+                    handler.postDelayed({ exo.seekToDefaultPosition(); exo.prepare() }, 2000L * retries)
+                } else {
+                    cb(error.errorCodeName)
+                }
             }
         }
         exo.addListener(l)
-        onDispose { exo.removeListener(l) }
+        onDispose { handler.removeCallbacksAndMessages(null); exo.removeListener(l) }
     }
     LaunchedEffect(exo) { onPlayer(exo) }
     LaunchedEffect(url) {
-        exo.setMediaItem(MediaItem.fromUri(url))
+        val saved = if (resume) prefs.getLong(posKey, 0L) else 0L
+        exo.setMediaItem(MediaItem.fromUri(url), if (saved > 10_000L) saved else C.TIME_UNSET)
         exo.prepare()
         exo.playWhenReady = true
     }
@@ -82,6 +113,11 @@ fun VideoSurface(
         factory = { c ->
             PlayerView(c).apply {
                 this.player = exo
+                resizeMode = when (prefs.getString("pref_aspect", "fit")) {
+                    "fill" -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FILL
+                    "zoom" -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    else -> androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+                }
                 useController = controller
             }
         },
@@ -185,7 +221,7 @@ fun PlayerScreen(st: AppState) {
     val item = t.item
     val url = if (item != null && item.needsExt) item.playUrl(tryExt) else t.url
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        VideoSurface(url, Modifier.fillMaxSize(), true, onPlayer = { player = it }) { code ->
+        VideoSurface(url, Modifier.fillMaxSize(), true, onPlayer = { player = it }, resume = item != null && item.kind != Kind.LIVE) { code ->
             if (item != null && item.needsExt && tryExt == "m3u8") {
                 tryExt = "ts"
             } else {

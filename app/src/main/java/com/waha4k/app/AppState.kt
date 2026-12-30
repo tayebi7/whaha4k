@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.withLock
 import androidx.compose.runtime.mutableStateMapOf
 import kotlinx.coroutines.launch
 
@@ -55,6 +56,9 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     }
     val epgCache = mutableStateMapOf<String, List<Prog>>()
     private val epgSem = Semaphore(4)
+    private var xmltv: Map<String, List<Prog>> = emptyMap()
+    private var xmltvFor = ""
+    private val xmltvLock = kotlinx.coroutines.sync.Mutex()
 
     val active: Playlist?
         get() = playlists.firstOrNull { it.id == activeId } ?: playlists.firstOrNull()
@@ -86,6 +90,7 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
         val p = active ?: return
         job?.cancel()
         epgCache.clear()
+        xmltvFor = ""
         loading = true
         error = null
         syncSteps.clear()
@@ -194,6 +199,22 @@ class AppState(ctx: Context, private val scope: CoroutineScope) {
     suspend fun loadEpg(item: Item) {
         val p = active ?: return
         if (pref("auto_epg", "1") == "0") return
+        if (p.type == "m3u") {
+            if (p.epg.isBlank() || epgCache.containsKey(item.id)) return
+            val key = p.id + "|" + p.epg
+            val map = xmltvLock.withLock {
+                if (xmltvFor != key) {
+                    xmltv = try { Repo.xmltv(p) } catch (e: Exception) {
+                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        emptyMap()
+                    }
+                    xmltvFor = key
+                }
+                xmltv
+            }
+            epgCache[item.id] = map[item.epgId.lowercase()] ?: map[item.name.trim().lowercase()] ?: emptyList()
+            return
+        }
         if (p.type != "xtream" || item.epgId.isEmpty() || epgCache.containsKey(item.id)) return
         try {
             val r = epgSem.withPermit { Repo.epg(p, item.epgId, 4) }

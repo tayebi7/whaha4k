@@ -94,7 +94,7 @@ private fun PlField(label: String, tag: String, value: String, hint: String, onO
     Column(modifier) {
         Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 3.dp))
         Row(
-            Modifier.fillMaxWidth().height(48.dp).onFocusChanged { foc = it.isFocused }
+            Modifier.fillMaxWidth().height(44.dp).onFocusChanged { foc = it.isFocused }
                 .background(if (foc) Color(0x33FFFFFF) else Color(0x14FFFFFF), shape)
                 .border(if (foc || bad) 2.dp else 1.dp, if (bad) Red else if (foc) Accent else PEdge, shape)
                 .clip(shape).clickable(onClick = onOpen).testTag(tag).padding(horizontal = 12.dp),
@@ -226,7 +226,7 @@ private fun Seg(label: String, selected: Boolean, tag: String, modifier: Modifie
     var foc by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(11.dp)
     Box(
-        modifier.height(38.dp).onFocusChanged { foc = it.isFocused }
+        modifier.height(34.dp).onFocusChanged { foc = it.isFocused }
             .border(if (foc) 3.dp else 0.dp, if (foc) Accent else Color.Transparent, shape)
             .clip(shape)
             .background(if (selected) Brush.horizontalGradient(listOf(Color(0xFFF5B82E), Color(0xFFD99A1C))) else SolidColor(Color.Transparent))
@@ -422,32 +422,32 @@ fun AddPlaylistScreen(st: AppState) {
             ) {
                 Column(
                     Modifier.widthIn(max = 640.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF), Color(0x22081528))))
+                        .background(Brush.verticalGradient(listOf(Color(0xF2163057), Color(0xF20C1D3A), Color(0xF2091730))))
                         .border(1.5.dp, Brush.linearGradient(listOf(Color(0xAA1EA7FF), Color(0x22FFFFFF), Color(0x88F5B82E))), RoundedCornerShape(24.dp))
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
-                            Modifier.size(46.dp).clip(RoundedCornerShape(12.dp))
+                            Modifier.size(40.dp).clip(RoundedCornerShape(11.dp))
                                 .background(Brush.linearGradient(listOf(Color(0xFF1EA7FF), Color(0xFF0B4F99)))),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(if (mode == "xtream") Icons.Default.Dns else if (mode == "m3u") Icons.Default.Description else Icons.Default.QrCode2, null, tint = White, modifier = Modifier.size(26.dp))
+                            Icon(if (mode == "xtream") Icons.Default.Dns else if (mode == "m3u") Icons.Default.Description else Icons.Default.QrCode2, null, tint = White, modifier = Modifier.size(24.dp))
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(title, color = White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            Text(L2("Enter your playlist details", "أدخل بيانات قائمتك", "Entrez les informations de votre liste"), color = Muted, fontSize = 12.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(0.9f)) {
+                            Text(title, color = White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(L2("Enter your playlist details", "أدخل بيانات قائمتك", "Entrez vos informations"), color = Muted, fontSize = 11.sp, maxLines = 1)
                         }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0x33081528)).padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Seg("Xtream Codes", mode == "xtream", "tab_xtream", Modifier.weight(1f)) { mode = "xtream"; res = emptyList(); resErr = "" }
-                        Seg("M3U", mode == "m3u", "tab_m3u", Modifier.weight(1f)) { mode = "m3u"; res = emptyList(); resErr = "" }
-                        Seg(L2("Phone / QR", "الهاتف / QR", "Téléphone / QR"), mode == "qr", "tab_qr", Modifier.weight(1f)) { mode = "qr"; res = emptyList(); resErr = "" }
+                        Row(
+                            Modifier.weight(1.5f).clip(RoundedCornerShape(14.dp)).background(Color(0x55081528)).padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Seg("Xtream", mode == "xtream", "tab_xtream", Modifier.weight(1f)) { mode = "xtream"; res = emptyList(); resErr = "" }
+                            Seg("M3U", mode == "m3u", "tab_m3u", Modifier.weight(1f)) { mode = "m3u"; res = emptyList(); resErr = "" }
+                            Seg("QR", mode == "qr", "tab_qr", Modifier.weight(1f)) { mode = "qr"; res = emptyList(); resErr = "" }
+                        }
                     }
                     if (mode == "qr") {
                         QrPane { m ->
@@ -477,16 +477,21 @@ fun AddPlaylistScreen(st: AppState) {
                         }
                         if (mode == "xtream") {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                F("f_port", Modifier.weight(1f))
+                                F("f_port", Modifier.weight(0.6f))
                                 F("f_user", Modifier.weight(1f))
+                                F("f_pass", Modifier.weight(1f))
                             }
-                            F("f_pass", Modifier.fillMaxWidth())
                         } else {
-                            F("f_epg", Modifier.fillMaxWidth())
-                            PlButton(
-                                if (fileLabel.isEmpty()) L2("Choose file (.m3u .m3u8 .xml)", "اختيار ملف (.m3u .m3u8 .xml)", "Choisir un fichier") else fileLabel,
-                                Icons.Default.UploadFile, "btn_file", false, Modifier.fillMaxWidth()
-                            ) { picker.launch(arrayOf("*/*")) }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                F("f_epg", Modifier.weight(1f))
+                                Column(Modifier.weight(1f)) {
+                                    Spacer(Modifier.height(20.dp))
+                                    PlButton(
+                                        if (fileLabel.isEmpty()) L2("Choose file (.m3u .m3u8 .xml)", "اختيار ملف (.m3u .m3u8 .xml)", "Choisir un fichier") else fileLabel,
+                                        Icons.Default.UploadFile, "btn_file", false, Modifier.fillMaxWidth(), 44
+                                    ) { picker.launch(arrayOf("*/*")) }
+                                }
+                            }
                         }
                         if (busy) {
                             LinearProgressIndicator(color = Accent, modifier = Modifier.fillMaxWidth().testTag("test_busy"))
